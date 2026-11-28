@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { architectures } from "@/data/architecture";
 import type { Project } from "@/data/site";
 import { tellMascot } from "@/lib/mascot";
@@ -63,32 +63,6 @@ function tileRect(slug: string) {
   return document.querySelector(`[data-project="${slug}"]`)?.getBoundingClientRect();
 }
 
-/** Where a project comes from and when, with its colour dot. */
-function Meta({ project, className = "" }: { project: Project; className?: string }) {
-  return (
-    <span className={`flex items-center gap-2 text-[12px] text-[var(--ink-2)] ${className}`}>
-      <span className="size-1.5 rounded-full" style={{ background: accentOf(project) }} />
-      {project.role ?? "Personal"} · {project.year}
-    </span>
-  );
-}
-
-/** The whole of a project's block opens its full view; laid over the top so the rest can stay plain markup. */
-function OpenButton({ project, rounded }: { project: Project; rounded: string }) {
-  const open = useOpenProject();
-  return (
-    <button
-      type="button"
-      data-nudge
-      data-ground="card"
-      onClick={() => open(project.slug, tileRect(project.slug))}
-      aria-haspopup="dialog"
-      aria-label={`${project.title}, ${project.tagline}`}
-      className={`absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink-2)] ${rounded}`}
-    />
-  );
-}
-
 /** Whether an element is at least a quarter on screen, so moving pictures can rest when nobody can see them. */
 function useOnScreen<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -104,17 +78,17 @@ function useOnScreen<T extends HTMLElement>() {
 }
 
 /**
- * A project's short loop: plays while it is on screen and holds still otherwise, or for anyone who asked for less
- * motion (they see its first frame).
+ * A project's short loop: plays while it is the one shown and on screen, and holds still otherwise, or for anyone
+ * who asked for less motion (they see its first frame).
  */
-function Loop({ teaser }: { teaser: NonNullable<Project["teaser"]> }) {
+function Loop({ teaser, live }: { teaser: NonNullable<Project["teaser"]>; live: boolean }) {
   const [ref, on] = useOnScreen<HTMLVideoElement>();
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (on && !matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
+    if (on && live && !matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
     else v.pause();
-  }, [on, ref]);
+  }, [on, live, ref]);
   return (
     <video
       ref={ref}
@@ -125,26 +99,27 @@ function Loop({ teaser }: { teaser: NonNullable<Project["teaser"]> }) {
       playsInline
       preload="metadata"
       aria-hidden
-      className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
+      className="absolute inset-0 size-full object-cover"
     />
   );
 }
 
 /** A live site's whole page, panned slowly from the top to the bottom and back. */
-function ScrollShot({ src }: { src: string }) {
+function ScrollShot({ src, live }: { src: string; live: boolean }) {
   const [ref, on] = useOnScreen<HTMLDivElement>();
   return (
-    <div ref={ref} data-paused={on ? undefined : ""} className="work-pan absolute inset-0" aria-hidden>
-      <Image src={src} alt="" fill sizes="(min-width: 1024px) 420px, 100vw" className="object-cover" />
+    <div ref={ref} data-paused={on && live ? undefined : ""} className="work-pan absolute inset-0" aria-hidden>
+      {/* Keyed on being shown, so the pan starts from the top each time the project comes up. */}
+      <Image key={String(live)} src={src} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" className="object-cover" />
     </div>
   );
 }
 
 /**
  * Swiggy has no screenshots yet, so its demo is drawn: a photo dropped into the chat, the ingredients found on
- * Instamart ticking in, and the cart filled for the person to place. It plays as a loop while on screen.
+ * Instamart ticking in, and the cart filled for the person to place. It plays as a loop while shown.
  */
-function SwiggyArt() {
+function SwiggyArt({ live }: { live: boolean }) {
   const [ref, on] = useOnScreen<HTMLDivElement>();
   const items = [
     ["Paneer 200g", "₹95"],
@@ -155,12 +130,13 @@ function SwiggyArt() {
   return (
     <div
       ref={ref}
-      data-paused={on ? undefined : ""}
-      className="sw-loop flex size-full items-center justify-center bg-[radial-gradient(120%_90%_at_70%_10%,#ff9a3d,#fc8019_40%,#c2410c)] pb-[68px] [container-type:size]"
+      data-paused={on && live ? undefined : ""}
+      className="sw-loop absolute inset-0 flex items-center justify-center bg-[radial-gradient(120%_90%_at_70%_10%,#ff9a3d,#fc8019_40%,#c2410c)] [container-type:size]"
       aria-hidden
     >
-      {/* Sized in em from the card's height, so the whole flow fits; wide, short cards lay it out sideways. */}
-      <div className="sw-card w-[25em] max-w-[78%] rotate-[-3deg] rounded-[1.6em] bg-white p-[1.1em] text-[length:min(12px,calc((100cqh-68px)/21))] text-[#1c1917] shadow-[0_30px_60px_-20px_rgb(80_20_0/0.55)]">
+      {/* Sized in em from the window's height, so the whole flow fits; wide windows lay it out sideways. Keyed on
+          being shown, so the photo, the list and the cart play from the start each time. */}
+      <div key={String(live)} className="sw-card w-[25em] max-w-[78%] rotate-[-3deg] rounded-[1.6em] bg-white p-[1.1em] text-[length:min(13px,calc((100cqh-32px)/21))] text-[#1c1917] shadow-[0_30px_60px_-20px_rgb(80_20_0/0.55)]">
         <div className="sw-photo ml-auto h-[5.2em] w-[8.6em] rounded-[1em] bg-[linear-gradient(135deg,#fde68a,#f59e0b_55%,#9a3412)]" />
         <p className="mt-[0.8em] leading-snug text-[#57534e]">
           Found <b className="font-semibold text-[#1c1917]">paneer butter masala</b>. On Instamart:
@@ -188,87 +164,35 @@ function SwiggyArt() {
 function Thumb({ project }: { project: Project }) {
   const picture = project.site?.preview ?? project.images?.[0] ?? project.image;
   if (picture)
-    return <Image src={picture} alt="" fill sizes="(min-width: 1024px) 420px, 100vw" className="object-cover object-top" />;
+    return <Image src={picture} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" className="object-cover object-top" />;
   const arch = architectures[project.slug];
   return arch ? <Blueprint mini arch={arch} accent={accentOf(project)} className="size-full" /> : null;
 }
 
-/** The most a project can show on its card: its loop, its site scrolling by, its drawn demo, or a still. */
-function Demo({ project }: { project: Project }) {
-  if (project.teaser) return <Loop teaser={project.teaser} />;
-  if (project.scroll) return <ScrollShot src={project.scroll} />;
-  if (project.slug === "swiggy-agent") return <SwiggyArt />;
+/** The most a project can show: its loop, its site scrolling by, its drawn demo, or a still. */
+function Demo({ project, live }: { project: Project; live: boolean }) {
+  if (project.teaser) return <Loop teaser={project.teaser} live={live} />;
+  if (project.scroll) return <ScrollShot src={project.scroll} live={live} />;
+  if (project.slug === "swiggy-agent") return <SwiggyArt live={live} />;
   return <Thumb project={project} />;
 }
 
 /**
- * A project as a piece of glass: its demo fills the card and the caption is a frosted sheet over the bottom, the
- * picture moving behind it. A light rim, a diagonal sheen and a soft glow in the project's colour make it read as
- * an object. The lead card also carries its figures and a "Watch demo" label.
- */
-function WorkCard({ project, lead = false }: { project: Project; lead?: boolean }) {
-  const stats = lead ? (architectures[project.slug]?.stats.slice(0, 3) ?? []) : [];
-  const accent = { "--accent": accentOf(project) } as CSSProperties;
-  return (
-    <div className="relative isolate h-full">
-      <div aria-hidden className="lead-glow" style={{ ...accent, ...(lead ? null : { opacity: 0.4 }) }} />
-      <div data-project={project.slug} className="lead-card group relative h-full overflow-hidden rounded-[24px]" style={{ ...grotesk, ...accent }}>
-        <div className="absolute inset-0 bg-[var(--stage)]">
-          <Demo project={project} />
-        </div>
-        <div className="absolute inset-x-0 bottom-0">
-          {lead && (
-            <span className="pointer-events-none absolute bottom-full right-3 mb-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors duration-300 group-hover:bg-black/75">
-              <Play size={11} weight="fill" aria-hidden />
-              Watch demo
-            </span>
-          )}
-          <div className={`lead-glass flex flex-wrap items-end justify-between gap-x-6 gap-y-4 ${lead ? "px-[22px] pb-[22px] pt-5" : "px-[18px] pb-4 pt-3.5"}`}>
-            <div className="min-w-0">
-              {lead && <Meta project={project} className="mb-1.5" />}
-              <p className={`font-medium leading-none tracking-[-0.03em] text-[var(--ink)] ${lead ? "text-[26px]" : "text-[20px]"}`}>
-                {project.title}
-              </p>
-              <p className={`mt-1.5 truncate text-[var(--ink-2)] ${lead ? "text-[14px]" : "text-[13px]"}`}>{project.tagline}</p>
-            </div>
-            {stats.length > 0 && (
-              <div className="flex gap-6">
-                {stats.map((s) => (
-                  <p key={s.label} className="text-[12px] text-[var(--ink-2)]">
-                    <span className="block text-[17px] font-medium leading-tight tracking-[-0.02em] tabular-nums text-[var(--ink)]">{s.value}</span>
-                    {s.label}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        {!lead && (
-          <span className="lead-chip pointer-events-none absolute left-3 top-3 z-[2] flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] text-[var(--ink-2)]">
-            <span className="size-1.5 rounded-full" style={{ background: accentOf(project) }} />
-            {project.role ?? "Personal"} · {project.year}
-          </span>
-        )}
-        {!lead && (
-          <span className="pointer-events-none absolute right-3 top-3 z-[2] flex size-8 items-center justify-center rounded-full bg-white/90 text-black opacity-0 shadow-sm transition-all duration-300 group-hover:rotate-45 group-hover:opacity-100 [@media(hover:none)]:opacity-0">
-            <ArrowUpRight size={14} weight="bold" />
-          </span>
-        )}
-        <span aria-hidden className="lead-sheen pointer-events-none absolute inset-0 rounded-[inherit]" />
-        <span aria-hidden className="lead-rim pointer-events-none absolute inset-0 rounded-[inherit]" />
-        <OpenButton project={project} rounded="rounded-[24px]" />
-      </div>
-    </div>
-  );
-}
-
-/**
- * The Work section: every project as a glass card showing as much of its demo as it can. The lead takes the left
- * two rows on wide screens with the others stacked beside it; on tablets the others sit side by side under it, and
- * on phones everything stacks. Every card opens the project's full view.
+ * The Work section as a quiet index: the project names in a list, and one window beside it playing the current
+ * project's demo. The list walks through the projects on its own, a thin line filling under the current name;
+ * pointing at a name shows it, and clicking a name or the window opens the project's full view. On phones the
+ * window sits above the list.
  */
 export function WorkSection({ projects }: { projects: Project[] }) {
-  const [lead, ...rest] = projects;
+  const open = useOpenProject();
+  const [current, setCurrent] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [list, onScreen] = useOnScreen<HTMLDivElement>();
+  const shown = projects[current] ?? projects[0];
+  const stats = shown ? (architectures[shown.slug]?.stats.slice(0, 3) ?? []) : [];
+  const running = onScreen && !held;
+  const openShown = () => shown && open(shown.slug, tileRect(shown.slug));
+
   return (
     <>
       <h2
@@ -280,17 +204,108 @@ export function WorkSection({ projects }: { projects: Project[] }) {
         Work
         <sup className="ml-1 mt-1 text-[12px] font-normal tracking-normal text-neutral-400">{projects.length}</sup>
       </h2>
-      <div className="mt-6 grid gap-[18px] md:grid-cols-2 lg:grid-cols-[1.55fr_1fr] lg:grid-rows-[256px_256px]">
-        {lead && (
-          <div className="fade-in h-[420px] md:col-span-2 md:h-[440px] lg:col-span-1 lg:row-span-2 lg:h-auto" style={{ animationDelay: "200ms" }}>
-            <WorkCard project={lead} lead />
+      <div
+        className="fade-in mt-7 grid items-center gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)] lg:gap-11"
+        style={{ ...grotesk, animationDelay: "200ms" }}
+        onPointerLeave={() => setHeld(false)}
+      >
+        <div ref={list} className="order-2 lg:order-1">
+          {projects.map((p, i) => {
+            const on = i === current;
+            return (
+              <button
+                key={p.slug}
+                type="button"
+                data-nudge
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== "mouse") return;
+                  setCurrent(i);
+                  setHeld(true);
+                }}
+                onFocus={() => {
+                  setCurrent(i);
+                  setHeld(true);
+                }}
+                onClick={() => open(p.slug, tileRect(p.slug))}
+                aria-haspopup="dialog"
+                aria-label={`${p.title}, ${p.tagline}`}
+                className="group block w-full cursor-pointer border-t border-[var(--hair)] py-4 text-left outline-none last:border-b focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ink-2)]"
+              >
+                <span className="flex justify-between text-[12px] text-[var(--ink-2)]">
+                  <span className="flex items-center gap-2">
+                    <span className="size-1.5 rounded-full transition-opacity duration-500" style={{ background: accentOf(p), opacity: on ? 1 : 0.4 }} />
+                    {p.role ?? "Personal"} · {p.year}
+                  </span>
+                  {on && (
+                    <span className="tabular-nums">
+                      {i + 1} / {projects.length}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`mt-2 block text-[30px] font-normal leading-none tracking-[-0.04em] transition-colors duration-500 lg:text-[36px] ${
+                    on ? "text-[var(--ink)]" : "text-neutral-300 group-hover:text-[var(--ink-2)] dark:text-neutral-700"
+                  }`}
+                >
+                  {p.title}
+                </span>
+                <span
+                  className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                >
+                  <span className="overflow-hidden">
+                    <span className="mt-2 block text-[13.5px] text-[var(--ink-2)]">{p.tagline}</span>
+                    <span className="mt-3.5 block h-px">
+                      {on && (
+                        <span
+                          key={`${p.slug}-${current}`}
+                          className="work-progress block h-px bg-[var(--ink)]"
+                          data-paused={running ? undefined : ""}
+                          onAnimationEnd={() => setCurrent((c) => (c + 1) % projects.length)}
+                        />
+                      )}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="order-1 lg:order-2">
+          <div
+            data-project={shown?.slug}
+            className="group relative aspect-[16/10] overflow-hidden rounded-[14px] bg-[var(--stage)] shadow-[0_0_0_1px_var(--hair),0_30px_60px_-40px_rgb(0_0_0/0.35)] dark:shadow-[0_0_0_1px_var(--hair),0_30px_60px_-40px_rgb(0_0_0/0.9)]"
+          >
+            {projects.map((p, i) => (
+              <div
+                key={p.slug}
+                aria-hidden={i !== current}
+                className={`absolute inset-0 transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${i === current ? "opacity-100" : "opacity-0"}`}
+              >
+                <Demo project={p} live={i === current} />
+              </div>
+            ))}
+            <span className="pointer-events-none absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-white/90 text-black opacity-0 shadow-sm transition-all duration-300 group-hover:rotate-45 group-hover:opacity-100">
+              <ArrowUpRight size={14} weight="bold" />
+            </span>
+            <button
+              type="button"
+              data-nudge
+              data-ground="card"
+              onClick={openShown}
+              aria-haspopup="dialog"
+              aria-label={shown ? `Open ${shown.title}` : "Open project"}
+              className="absolute inset-0 cursor-pointer rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink-2)]"
+            />
           </div>
-        )}
-        {rest.map((p, i) => (
-          <div key={p.slug} className="fade-in h-[300px] lg:h-auto" style={{ animationDelay: `${260 + i * 60}ms` }}>
-            <WorkCard project={p} />
+          <div className="mt-3.5 flex gap-7">
+            {stats.map((s) => (
+              <p key={`${shown?.slug}-${s.label}`} className="fade-in text-[12px] text-[var(--ink-2)]">
+                <span className="block text-[17px] tracking-[-0.02em] tabular-nums text-[var(--ink)]">{s.value}</span>
+                {s.label}
+              </p>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     </>
   );
