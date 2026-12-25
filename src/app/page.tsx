@@ -102,17 +102,6 @@ export default async function Home() {
               <span>
                 © {new Date().getFullYear()} {profile.name}
               </span>
-              <span className="credit">
-                Desert mouse from a plate via{" "}
-                <a href="https://commons.wikimedia.org/w/index.php?curid=98766620" target="_blank" rel="noreferrer">
-                  rawpixel
-                </a>
-                ,{" "}
-                <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">
-                  CC BY 2.0
-                </a>
-                . Camel from the Wellcome Collection.
-              </span>
               <SoundWord className="sound" />
               <span>Kochi, India</span>
             </footer>

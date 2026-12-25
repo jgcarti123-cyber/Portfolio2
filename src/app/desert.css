@@ -349,14 +349,6 @@
       transition: filter 0.5s;
     }
   }
-  /* An engraving, printed in whatever colour the pencil is. */
-  .plate {
-    position: absolute;
-    inset: 0;
-    background: var(--pencil, #23211d);
-    mask: var(--print) center / 100% 100% no-repeat;
-  }
-
   .aiva {
     margin-top: 22px;
     .cut {
@@ -383,6 +375,7 @@
   }
 
   .prim {
+    height: 244px;
     margin-top: 22px;
     .about {
       left: 0;
@@ -396,52 +389,40 @@
       rotate: 0.6deg;
     }
   }
-  .mouse {
-    position: absolute;
-    left: 76px;
-    top: 74px;
-    width: 290px;
-    aspect-ratio: 831 / 490;
-    pointer-events: none;
-    .plate {
-      --print: url("/desert/mouse-ink.webp");
-    }
-  }
+  /* Nothing stands beside this one: its camel is in the market above. */
   .swiggy {
-    height: 300px;
-    margin-top: 22px;
+    height: auto;
+    margin-top: 10px;
     .about {
-      left: var(--b);
-      right: 0;
-      top: 66px;
+      position: static;
+      display: grid;
+      grid-template: auto 1fr auto / var(--b) 1fr;
+    }
+    p:not(.meta) {
+      grid-column: 2;
+    }
+    .meta + p {
+      grid-row: 1 / 3;
+      margin-top: 0;
     }
   }
+  /* Where the camel stands, by its feet. Its canvas is wider than it is, for the shadow. */
   .camel {
     position: absolute;
-    left: 14px;
-    top: 0;
-    width: 304px;
-    aspect-ratio: 1150 / 1020;
-    .plate {
-      --print: url("/desert/camel-ink.webp");
-    }
-  }
-  .mouse,
-  .camel {
+    left: calc(50% - 45px);
+    top: 142px;
+    width: 64px;
+    height: 56px;
+    pointer-events: auto;
     canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-    canvas.floor {
-      left: -10%;
-      width: 120%;
-      height: 112%;
+      inset: 0 auto auto -150%;
+      width: 400%;
+      height: 114%;
+      pointer-events: none;
     }
   }
-  .camel canvas.floor {
-    height: 106%;
+  .market:has(.camel:hover) + .swiggy h3 button {
+    color: var(--ember);
   }
 
   /* ---- the year ---- */
@@ -690,12 +671,6 @@
       filter: grayscale(1) invert(1) contrast(1.05);
     }
   }
-  .mouse .plate {
-    --print: url("/desert/mouse-chalk.webp");
-  }
-  .camel .plate {
-    --print: url("/desert/camel-chalk.webp");
-  }
 }
 .desert .row .cut:is(:hover, :focus-visible) {
   mix-blend-mode: normal;
@@ -784,7 +759,7 @@
       height: auto;
       margin: 18px 0 30px;
     }
-    .row :is(.cut, .about, .mouse, .camel) {
+    .row :is(.cut, .about) {
       position: relative;
       inset: auto;
       width: 100%;
@@ -793,13 +768,52 @@
       display: block;
       max-width: 460px;
     }
-    .glass {
-      position: relative;
-      inset: auto;
-      margin: 14px 0 0 -36px;
-    }
     .row .about {
-      margin-top: 12px;
+      margin-top: 0;
+    }
+    /* The glass stands beside the name instead of over it. */
+    .aiva {
+      display: grid;
+      .cut {
+        grid-row: 1;
+      }
+      .about {
+        grid-area: 2 / 1;
+        margin-top: 38px;
+      }
+      .glass {
+        position: relative;
+        inset: auto;
+        grid-area: 2 / 1;
+        justify-self: end;
+        width: 88px;
+        height: 88px;
+        margin-right: 4px;
+      }
+    }
+    .prim,
+    .swiggy {
+      margin-top: 6px;
+    }
+    .swiggy {
+      .about {
+        display: block;
+      }
+      .meta + p {
+        margin-top: 8px;
+      }
+    }
+    .camel {
+      left: calc(50% - 32px);
+      top: 104px;
+      width: 45px;
+      height: 40px;
+      /* Easier to tap. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -8px;
+      }
     }
     .about .narrow {
       max-width: 320px;
@@ -807,12 +821,6 @@
     .prim .cut {
       margin-top: 20px;
     }
-    .mouse,
-    .camel {
-      display: block;
-      max-width: 340px;
-    }
-
     .year {
       margin-top: 80px;
       .words p {
@@ -845,10 +853,6 @@
         inset: auto var(--m) 22px;
         .sound {
           display: block;
-        }
-        .credit {
-          order: 4;
-          width: 100%;
         }
       }
     }

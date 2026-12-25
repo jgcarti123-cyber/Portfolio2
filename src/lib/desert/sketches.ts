@@ -3,7 +3,7 @@
 import type { Palette, Sky } from "./hours";
 import { clamp, lerp, noise, rng } from "./math";
 import type { Rgb, SandColours } from "./pastel";
-import { grains, pen, ring, scribble, tooth, type Ctx } from "./pencil";
+import { grains, pen, ring, tooth, type Ctx } from "./pencil";
 import { mix, rub, sandAt, step, tooth as paper } from "./rubbed";
 
 /** The colours of the hour, and where its light comes from. */
@@ -90,99 +90,6 @@ export function hourglass({ c, W, H, pal, sky }: Sheet, run: number, turn = 0) {
   });
   c.restore();
   tooth(c, 0.4);
-}
-
-/** The loose hatching an animal stands on, falling away from the sun. Spots are x and y as shares, and a width. */
-export function shade({ c, W, H, pal, sky }: Sheet, spots: [number, number, number][]) {
-  const R = rng(5);
-  const dir = cast(sky) * (sky.day ? 1 : 0.8);
-  c.strokeStyle = pal.ink;
-  for (const [fx, fy, share] of spots) {
-    const w = share * W;
-    for (let i = 0; i < 70; i++) {
-      const q = Math.pow(R(), 1.4);
-      const len = w * (0.12 + R() * 0.24);
-      c.globalAlpha = (0.42 * (1 - q) + 0.08) * (0.6 + R() * 0.6);
-      c.lineWidth = 0.7 + R() * 0.5;
-      const x = fx * W + dir * q * w * 1.7 + (R() - 0.5) * w * 0.4;
-      const y = fy * H + q * 13 + (R() - 0.5) * 2;
-      c.beginPath();
-      c.moveTo(x - len, y + 0.6);
-      c.lineTo(x + len, y - 0.8);
-      c.stroke();
-    }
-  }
-  tooth(c, 0.35);
-}
-
-/** A collar and its tag for the desert mouse. */
-export function collar({ c, W, H, pal }: Sheet) {
-  const band = Array.from({ length: 18 }, (_, i): Point => {
-    const t = i / 17;
-    return [W * lerp(0.833, 0.868, t) - Math.sin(t * Math.PI) * W * 0.013, H * lerp(0.168, 0.318, t)];
-  });
-  c.strokeStyle = pal.accent;
-  for (let k = -2; k <= 2; k += 0.8)
-    pen(c, band.map(([x, y]): Point => [x + k, y - k * 0.3]), { width: 1.5, alpha: 1, seed: 3 + k, wobble: 0.35 });
-  const [x, y] = band[14];
-  const r = W * 0.0115;
-  scribble(c, x - r * 0.6, y + r * 2.1, r, pal.accent, 4, 1.4);
-  c.strokeStyle = pal.ink;
-  pen(c, ring(x - r * 0.6, y + r * 2.1, r, r), { width: 1, seed: 8, wobble: 0.3 });
-  tooth(c, 0.2);
-}
-
-/** The camel's delivery bag, in coloured pencil. */
-export function bag({ c, W, pal }: Sheet) {
-  const u = W / 560;
-  const q = (x: number, y: number): Point => [x * u, y * u];
-  const front = [q(258, 96), q(372, 84), q(384, 196), q(270, 210)];
-  const lid = [q(258, 96), q(276, 74), q(388, 62), q(372, 84)];
-  const flank = [q(372, 84), q(388, 62), q(400, 172), q(384, 196)];
-  const trace = (p: Point[]) => {
-    c.beginPath();
-    p.forEach((v) => c.lineTo(...v));
-    c.closePath();
-  };
-  for (const p of [front, lid, flank]) {
-    c.globalAlpha = 1;
-    c.fillStyle = pal.paper;
-    trace(p);
-    c.fill();
-  }
-  const tones: [Point[], number, number][] = [
-    [front, 0.42, 3.1],
-    [lid, 0.22, 3.6],
-    [flank, 0.72, 2.3],
-  ];
-  for (const [p, alpha, gap] of tones) {
-    const R = rng(12);
-    c.save();
-    trace(p);
-    c.clip();
-    c.globalAlpha = alpha;
-    c.fillStyle = c.strokeStyle = pal.accent;
-    c.fill();
-    for (let i = -260; i < 460; i += gap * u) {
-      c.globalAlpha = 0.35 + R() * 0.6;
-      c.lineWidth = 1.1 + R();
-      c.beginPath();
-      c.moveTo((200 + i) * u, 230 * u);
-      c.lineTo((320 + i + R() * 6) * u, 50 * u);
-      c.stroke();
-    }
-    c.restore();
-  }
-  c.strokeStyle = pal.ink;
-  pen(c, [...front, front[0]], { width: 1.5, seed: 2 });
-  pen(c, lid, { width: 1.4, seed: 5 });
-  pen(c, flank.slice(1), { width: 1.4, seed: 6 });
-  // Its straps, then the ropes that hold it on.
-  pen(c, [q(306, 91), q(318, 204)], { width: 1.1, seed: 11 });
-  pen(c, [q(336, 88), q(347, 201)], { width: 1.1, seed: 12 });
-  pen(c, [q(270, 210), q(262, 246), q(250, 288)], { width: 1.5, seed: 21 });
-  pen(c, [q(384, 196), q(396, 236), q(398, 272)], { width: 1.5, seed: 22 });
-  tooth(c, 0.28);
 }
 
 export type Peak = { x: number; y: number };

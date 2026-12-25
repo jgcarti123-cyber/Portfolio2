@@ -9,6 +9,8 @@ const MINUTE = 60_000;
 /** Redrawn a few times a second, so the sand moves the way a flick book does. */
 const FRAME = 150;
 const TURN = 1100;
+/** The size it is drawn for. Anywhere smaller, its lines and its sand get finer with it. */
+const SIZE = 146;
 
 /** A minute of sand, about what AIVA takes over a test case. It runs while it is in view, then tips itself over. */
 export function HourGlass() {
@@ -16,7 +18,10 @@ export function HourGlass() {
   const run = useRef(0.42);
   const draw = (turn = 0) => {
     const sheet = ref.current && openSheet(ref.current);
-    if (sheet) hourglass(sheet, run.current, turn);
+    if (!sheet) return;
+    const k = sheet.H / SIZE;
+    sheet.c.scale(k, k);
+    hourglass({ ...sheet, W: sheet.W / k, H: SIZE }, run.current, turn);
   };
   useDrawing(ref, () => draw());
 

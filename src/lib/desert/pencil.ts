@@ -1,4 +1,4 @@
-// The pencil: lines that press harder in places, scribbled fills, grains, and the tooth of the paper.
+// The pencil: lines that press harder in places, grains, and the tooth of the paper.
 import { clamp, lerp, noise, rng, TAU } from "./math";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -135,30 +135,4 @@ export function grains(
     c.arc(p[0], p[1], r, 0, TAU);
     c.fill();
   }
-}
-
-/** A disc coloured in with one back-and-forth line. */
-export function scribble(c: Ctx, cx: number, cy: number, r: number, colour: string, seed: number, gap = 2.1) {
-  const R = rng(seed * 31 + 7);
-  const angle = -0.9 + R() * 0.3;
-  c.save();
-  c.beginPath();
-  c.arc(cx, cy, r, 0, TAU);
-  c.clip();
-  c.strokeStyle = c.fillStyle = colour;
-  c.translate(cx, cy);
-  c.rotate(angle);
-  c.beginPath();
-  c.moveTo(-r, -r - 1);
-  for (let y = -r - 1, side = 1; y < r + 2; side = -side) {
-    const h = Math.sqrt(Math.max(0, r * r - y * y)) + 1;
-    c.lineTo(side * h + (R() - 0.5) * 2, y + (R() - 0.5));
-    y += gap * (0.75 + R() * 0.5);
-  }
-  c.globalAlpha = 0.9;
-  c.lineWidth = 1.5;
-  c.stroke();
-  c.globalAlpha = 0.28;
-  c.fillRect(-r, -r, r * 2, r * 2);
-  c.restore();
 }

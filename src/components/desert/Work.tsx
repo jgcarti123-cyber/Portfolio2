@@ -4,15 +4,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import Image from "next/image";
 import { useOpenProject } from "@/components/Projects";
 import type { Project } from "@/data/site";
-import { bag, collar, shade, type Sheet } from "@/lib/desert/sketches";
+import { camel } from "@/lib/desert/camel";
 import { HourGlass } from "./HourGlass";
 import { Place } from "./Place";
 import { Sketch } from "./Sketch";
 import { Trail } from "./Trail";
-
-// Where each animal's feet and tail touch the ground.
-const mouseGround = (s: Sheet) => shade(s, [[0.642, 0.895, 0.073], [0.704, 0.865, 0.057], [0.158, 0.895, 0.073]]);
-const camelGround = (s: Sheet) => shade(s, [[0.425, 0.93, 0.095], [0.7, 0.935, 0.095], [0.866, 0.93, 0.078]]);
 
 /** Something that opens a project's full view, growing out of the picture that stands for it. */
 function Opens({
@@ -80,7 +76,7 @@ function Loop({ teaser }: { teaser: NonNullable<Project["teaser"]> }) {
 
 /**
  * The three projects. Each is a place in the desert that someone passes through: a court of sundials for AIVA, which
- * tests; an oasis with a dog and a cat for Prim Pets; and a market for the Swiggy agent, which buys dinner.
+ * tests; an oasis with a dog and a cat for Prim Pets; and a market for the Swiggy agent, where a camel carries dinner.
  */
 export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Project; swiggy: Project }) {
   return (
@@ -110,11 +106,6 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
       <Place name="oasis" />
 
       <article className="row prim">
-        <div className="mouse" aria-hidden>
-          <Sketch draw={mouseGround} className="floor" />
-          <div className="plate" />
-          <Sketch draw={collar} />
-        </div>
         <About project={primPets}>
           <p className="narrow">
             A concierge for pet owners. It reads 200+ veterinary documents and remembers every pet it meets.
@@ -127,14 +118,13 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         </Opens>
       </article>
 
-      <Place name="market" />
+      <Place name="market">
+        <Opens project={swiggy} picture className="camel" label="Open Swiggy MCP Agent">
+          <Sketch draw={camel} />
+        </Opens>
+      </Place>
 
       <article className="row swiggy">
-        <Opens project={swiggy} picture className="camel" label="Open Swiggy MCP Agent">
-          <Sketch draw={camelGround} className="floor" />
-          <span className="plate" />
-          <Sketch draw={bag} />
-        </Opens>
         <About project={swiggy}>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>
           <p>
