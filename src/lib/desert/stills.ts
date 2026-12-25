@@ -5,7 +5,7 @@ import { palette } from "./hours";
 import { Sand, type View } from "./sand";
 
 /** Pictures of the desert for browsers that can't draw it, by day and by night (public/desert/still-*.webp). */
-export type Still = "dunes" | "climb-0" | "climb-1" | "climb-2" | "close";
+export type Still = "dunes" | "dial" | "oasis" | "market" | "close";
 
 let painter: Sand | null | undefined;
 
@@ -25,17 +25,22 @@ export function open2d(cv: HTMLCanvasElement) {
   return c;
 }
 
-/** Shows the ready-made picture, filling the height and cut evenly at the sides. Resolves once it is there. */
-export async function showPicture(cv: HTMLCanvasElement, name: Still) {
+/** The ready-made picture for the light the page is in, once it is there. */
+export async function pictureOf(name: Still) {
   const img = new Image();
-  const night = palette(currentMoment().hour).chalk;
-  img.src = `/desert/still-${name}-${night ? "night" : "day"}.webp`;
+  img.src = `/desert/still-${name}-${palette(currentMoment().hour).chalk ? "night" : "day"}.webp`;
   try {
     await img.decode();
+    return img;
   } catch {
-    return;
+    return null;
   }
-  if (!cv.getContext("2d")) return;
+}
+
+/** Shows the ready-made picture, filling the height and cut evenly at the sides. */
+export async function showPicture(cv: HTMLCanvasElement, name: Still) {
+  const img = await pictureOf(name);
+  if (!img || !cv.getContext("2d")) return;
   const c = open2d(cv);
   const { clientWidth: W, clientHeight: H } = cv;
   const w = (img.width / img.height) * H;

@@ -2,6 +2,7 @@
 // dunes stand still only the few grains blowing off them have to be drawn.
 import type { Eye, Field } from "./dunes";
 import { SIZE } from "./dunes";
+import { points, program, QUAD, type Program } from "./gl";
 import { sky } from "./hours";
 import { rng } from "./math";
 import { sandColours } from "./pastel";
@@ -27,8 +28,6 @@ export type View = {
 const COLS = 280;
 const ROWS = 360;
 const GRAINS = 14000;
-
-type Program = { p: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
 
 export class Sand {
   /** Null where there is no graphics card to speak of; the page then shows a picture instead. */
@@ -63,72 +62,30 @@ export class Sand {
     readonly canvas: HTMLCanvasElement,
     private gl: WebGL2RenderingContext,
   ) {
-    this.land = this.program(LAND_VERTEX, LAND_FRAGMENT);
-    this.haze = this.program(QUAD_VERTEX, HAZE_FRAGMENT);
-    this.copy = this.program(QUAD_VERTEX, COPY_FRAGMENT);
-    this.grains = this.program(GRAIN_VERTEX, GRAIN_FRAGMENT);
+    this.land = program(gl, LAND_VERTEX, LAND_FRAGMENT);
+    this.haze = program(gl, QUAD_VERTEX, HAZE_FRAGMENT);
+    this.copy = program(gl, QUAD_VERTEX, COPY_FRAGMENT);
+    this.grains = program(gl, GRAIN_VERTEX, GRAIN_FRAGMENT);
 
-    const points = new Float32Array(COLS * ROWS * 2);
+    const places = new Float32Array(COLS * ROWS * 2);
     for (let y = 0; y < ROWS; y++)
-      for (let x = 0; x < COLS; x++) points.set([x / (COLS - 1), y / (ROWS - 1)], (y * COLS + x) * 2);
+      for (let x = 0; x < COLS; x++) places.set([x / (COLS - 1), y / (ROWS - 1)], (y * COLS + x) * 2);
     const corners = new Uint32Array((COLS - 1) * (ROWS - 1) * 6);
     for (let y = 0, k = 0; y < ROWS - 1; y++)
       for (let x = 0; x < COLS - 1; x++, k += 6) {
         const a = y * COLS + x;
         corners.set([a, a + 1, a + COLS, a + 1, a + COLS + 1, a + COLS], k);
       }
-    this.sheet = { vao: this.points(points, 2, corners), count: corners.length };
-    this.quad = this.points(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2);
+    this.sheet = { vao: points(gl, places, 2, corners), count: corners.length };
+    this.quad = points(gl, QUAD, 2);
     const R = rng(7);
-    this.dust = this.points(Float32Array.from({ length: GRAINS * 4 }, R), 4);
+    this.dust = points(gl, Float32Array.from({ length: GRAINS * 4 }, R), 4);
     this.frame = gl.createFramebuffer()!;
     this.mask = this.texture(gl.LINEAR);
   }
 
   get lost() {
     return this.gl.isContextLost();
-  }
-
-  private program(vertex: string, fragment: string): Program {
-    const { gl } = this;
-    const p = gl.createProgram()!;
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, vertex],
-      [gl.FRAGMENT_SHADER, fragment],
-    ] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      gl.attachShader(p, s);
-    }
-    gl.bindAttribLocation(p, 0, "a");
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s));
-      throw new Error([gl.getProgramInfoLog(p), ...logs].filter(Boolean).join("\n"));
-    }
-    const known = new Map<string, WebGLUniformLocation | null>();
-    const at = (name: string) => {
-      if (!known.has(name)) known.set(name, gl.getUniformLocation(p, name));
-      return known.get(name)!;
-    };
-    return { p, at };
-  }
-
-  private points(data: Float32Array<ArrayBuffer>, size: number, corners?: Uint32Array<ArrayBuffer>) {
-    const { gl } = this;
-    const vao = gl.createVertexArray()!;
-    gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, size, gl.FLOAT, false, 0, 0);
-    if (corners) {
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
-    }
-    gl.bindVertexArray(null);
-    return vao;
   }
 
   private texture(filter: number) {

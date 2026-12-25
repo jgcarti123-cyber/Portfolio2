@@ -93,34 +93,6 @@ export const LANDS: Dune[][] = [
   ],
 ];
 
-/** The dunes someone walks over between the projects: two crests each. The middle pair is crossed right to left. */
-export const HILLS: { dunes: Dune[]; back: boolean }[] = [
-  {
-    back: false,
-    dunes: [
-      [34, 200, 4, 31, 118, 62, 44, 12, 0.045, 2.4, 0],
-      [-58, 178, 6, 15, 74, 36, 22, 6, 0.06, 0.8, 0],
-      [120, 330, 0, 20, 120, 80, 46, 10, 0.03, 1, 0],
-    ],
-  },
-  {
-    back: true,
-    dunes: [
-      [-32, 200, 176, 32, 118, 64, 44, 12, 0.045, 0.7, 0],
-      [60, 178, 174, 16, 74, 38, 23, 6, 0.06, 2.6, 0],
-      [-130, 330, 180, 20, 120, 80, 46, 10, 0.03, 1, 0],
-    ],
-  },
-  {
-    back: false,
-    dunes: [
-      [-26, 196, 4, 28, 112, 54, 38, 11, 0.045, 2.2, 0],
-      [54, 186, 2, 20, 86, 44, 30, 7, 0.055, 0.6, 0],
-      [150, 330, 0, 20, 120, 80, 46, 10, 0.03, 1, 0],
-    ],
-  },
-];
-
 const FLAT: Dune = [0, 200, 0, 0, 50, 50, 50, 0, 0, 0, 0];
 
 function put(field: Field, i: number, [x, z, turn, ...rest]: number[]) {
@@ -249,18 +221,4 @@ export const project = (e: Eye, [x, y, z]: Spot): [number, number] => [
 export function inSight(f: Field, e: Eye, [x, y, z]: Spot) {
   for (let q = 0.4; q < 0.985; q += 0.02) if (height(f, x * q, z * q) > lerp(e.up, y + 0.8, q)) return false;
   return true;
-}
-
-/** The outline of the land against the sky, every 4px across the sheet. */
-export function skyline(f: Field, e: Eye, drift = 0): [number, number][] {
-  const out: [number, number][] = [];
-  for (let sx = 0; sx <= e.W; sx += 4) {
-    let top = Infinity;
-    for (let z = 60; z < 430; z *= 1.02) {
-      const x = ((sx - e.W / 2) * z) / e.F;
-      top = Math.min(top, project(e, [x, height(f, x, z) + base(x, z, drift), z])[1]);
-    }
-    out.push([sx, top]);
-  }
-  return out;
 }

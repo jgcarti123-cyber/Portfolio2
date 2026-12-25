@@ -1,15 +1,13 @@
 // The desert at the top of the page. It lies still for a few seconds, then the wind comes up and carries the sand
 // off into another landscape. Three sheets lie on top of each other: the sky, the sand, and what is drawn in ink.
 import { currentMoment, onHour } from "./clock";
-import { crest, fieldAt, inSight, project, SIZE, type Eye, type Field, type Spot } from "./dunes";
+import { crest, fieldAt, inSight, project, SIZE, type Eye, type Field } from "./dunes";
 import { drawHeavens } from "./heavens";
-import { palette } from "./hours";
-import { clamp, lerp, smooth, TAU } from "./math";
+import { lerp, smooth } from "./math";
 import { css, isDim, sandColours } from "./pastel";
 import type { Ctx } from "./pencil";
 import { Sand } from "./sand";
 import { open2d, screenScale, showPicture } from "./stills";
-import { traveller } from "./traveller";
 import { heroView } from "./views";
 import { Words, type WordLink } from "./words";
 
@@ -39,7 +37,7 @@ export type Shown = {
   calm: boolean;
 };
 
-type Sheets = { sky: HTMLCanvasElement; sand: HTMLCanvasElement; ink: HTMLCanvasElement };
+type Sheets = Record<"sky" | "sand" | "ink", HTMLCanvasElement>;
 
 export class DuneShow {
   arc = { x0: 0, x1: 1, base: 0, rise: 0 };
@@ -58,10 +56,14 @@ export class DuneShow {
   private clock = 3;
   /** Where the great crests stood before, and how clearly that can still be seen. */
   private past: [Field, number][] = [];
-  private walker: { at: [number, number]; shown: number } | null = null;
 
-  /** Fewer pixels while the sand moves, on machines that can't keep up. At rest it is always drawn in full. */
-  private quality = 1;
+  /**
+   * The land is always drawn in full. A machine that can't keep up while it moves draws it every second or third
+   * frame instead. `usual` is how long a frame takes when little is going on: some screens only show 30 a second.
+   */
+  private every = 1;
+  private turn = 0;
+  private usual = 16;
   private slow = 0;
 
   private frame = 0;
@@ -175,33 +177,34 @@ export class DuneShow {
         this.rest = REST;
         this.gust = BREEZE;
       }
-    } else if (moves && currentMoment().settled && (this.rest -= dt) < 0) this.blow();
+    } else {
+      this.usual = lerp(this.usual, dt, 0.08);
+      if (moves && currentMoment().settled && (this.rest -= dt) < 0) this.blow();
+    }
 
-    if (blowing || this.stale) {
-      this.draw(dt);
+    const due = blowing && (this.from === null || ++this.turn % this.every === 0);
+    if (due || this.stale) {
+      this.draw();
       if (this.stale || this.from === null || Math.round(blown * METRES) !== metres) this.report();
       this.stale = false;
     } else {
       this.sand?.show(this.gust, this.clock);
-      if (this.walker && this.walker.shown < 1) this.drawInk(dt);
     }
     if (moves) this.frame ||= requestAnimationFrame(this.step);
   };
 
-  /** Watches how long frames take while the sand moves, and draws it more coarsely if they take too long. */
+  /** Watches how long frames take while the sand moves, against how long they usually take here. */
   private pace(dt: number) {
-    this.slow = dt > 26 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow < 8 || this.quality < 0.5) return;
-    this.quality *= 0.75;
+    this.slow = dt > Math.max(24, this.usual * 1.45) ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    if (this.slow < 8 || this.every === 3) return;
+    this.every += 1;
     this.slow = 0;
   }
 
-  private draw(dt: number) {
+  private draw() {
     const { hour } = currentMoment();
-    const blowing = this.from !== null;
     this.drawSky(hour);
     if (this.sand) {
-      const scale = screenScale() * (blowing ? this.quality : 1);
       this.sand.lay(
         {
           field: fieldAt(blown),
@@ -213,11 +216,11 @@ export class DuneShow {
           gust: (this.gust - BREEZE) / (1 - BREEZE),
           clock: this.clock,
         },
-        scale,
+        screenScale(),
       );
       this.sand.show(this.gust, this.clock);
     } else showPicture(this.sheets.sand, "dunes");
-    this.drawInk(dt);
+    this.drawInk();
   }
 
   private skyHour = "";
@@ -228,14 +231,11 @@ export class DuneShow {
     this.sun = drawHeavens(open2d(this.sheets.sky), this.eye.W, this.arc, hour);
   }
 
-  private drawInk(dt: number) {
+  private drawInk() {
     const { hour } = currentMoment();
     const c = open2d(this.sheets.ink);
     const ink = css(sandColours(hour).ink);
-    if (this.sand) {
-      this.drawPast(c, ink);
-      this.drawWalker(c, ink, hour, dt);
-    }
+    if (this.sand) this.drawPast(c, ink);
     this.words!.draw(c, ink, screenScale(), blown * DRIFT, isDim(hour));
   }
 
@@ -267,50 +267,6 @@ export class DuneShow {
       }
     });
     c.restore();
-  }
-
-  /** Someone on a crest, further along it the later in the day it is. Their steps are gone when the wind blows. */
-  private drawWalker(c: Ctx, ink: string, hour: number, dt: number) {
-    const { eye } = this;
-    const field = fieldAt(blown);
-    const want = clamp((hour - 5) / 15);
-    let best: { miss: number; i: number; v: number; spot: Spot; at: [number, number] } | null = null;
-    for (let i = 0; i < 3; i++) {
-      for (let k = 0; k <= 30; k++) {
-        const miss = Math.abs(k / 30 - want) + i * 0.4;
-        if (best && miss >= best.miss) continue;
-        const v = lerp(-0.62, 0.35, k / 30) * field[i * SIZE + 5];
-        const spot = crest(field, i, v);
-        const at = project(eye, spot);
-        if (spot[1] < 8 || at[0] < 60 || at[0] > eye.W - 60 || !inSight(field, eye, spot)) continue;
-        best = { miss, i, v, spot, at };
-      }
-    }
-    if (!best) {
-      this.walker = null;
-      return;
-    }
-    // When their dune goes from under them they come back on another.
-    const was = this.walker;
-    const far = !was || Math.hypot(best.at[0] - was.at[0], best.at[1] - was.at[1]) > 24;
-    const shown = this.calm || (this.from === null && !was) ? 1 : far ? 0 : Math.min(1, was!.shown + dt / 600);
-    this.walker = { at: best.at, shown };
-
-    c.fillStyle = ink;
-    const steps = shown * clamp(1 - (this.gust - BREEZE) * 1.8);
-    for (let k = 1; k < 26 && steps > 0; k++) {
-      const spot = crest(field, best.i, best.v - k * 1.9);
-      if (spot[1] < 3 || !inSight(field, eye, spot)) continue;
-      const [x, y] = project(eye, spot);
-      c.globalAlpha = steps * 0.75 * (1 - k / 28);
-      c.beginPath();
-      c.ellipse(x + (k % 2 ? 0.8 : -0.8), y + 1.2, 1, 0.6, 0, 0, TAU);
-      c.fill();
-    }
-    c.globalAlpha = shown;
-    const h = Math.max(9, (eye.F / best.spot[2]) * 3);
-    traveller(c, best.at[0], best.at[1] + 0.8, h, ink, palette(hour).accent, { face: 1 });
-    c.globalAlpha = 1;
   }
 
   private report() {

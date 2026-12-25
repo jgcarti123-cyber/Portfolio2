@@ -6,8 +6,9 @@ import { useOpenProject } from "@/components/Projects";
 import type { Project } from "@/data/site";
 import { bag, collar, shade, type Sheet } from "@/lib/desert/sketches";
 import { HourGlass } from "./HourGlass";
+import { Place } from "./Place";
 import { Sketch } from "./Sketch";
-import { Walk } from "./Walk";
+import { Trail } from "./Trail";
 
 // Where each animal's feet and tail touch the ground.
 const mouseGround = (s: Sheet) => shade(s, [[0.642, 0.895, 0.073], [0.704, 0.865, 0.057], [0.158, 0.895, 0.073]]);
@@ -78,14 +79,14 @@ function Loop({ teaser }: { teaser: NonNullable<Project["teaser"]> }) {
 }
 
 /**
- * The three projects, each beside a drawing from the desert: a minute glass for AIVA, a desert mouse in a collar for
- * Prim Pets and a camel with a delivery bag for the Swiggy agent. Dunes lie between them, and someone walks over.
+ * The three projects. Each is a place in the desert that someone passes through: a court of sundials for AIVA, which
+ * tests; an oasis with a dog and a cat for Prim Pets; and a market for the Swiggy agent, which buys dinner.
  */
 export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Project; swiggy: Project }) {
   return (
     <section className="work" aria-labelledby="work">
-      <Walk names={[aiva.title, primPets.title, swiggy.title]} />
-      <canvas className="climb" aria-hidden />
+      <Trail />
+      <Place name="dial" />
       <h2 id="work" data-ground="Featured">
         Work
       </h2>
@@ -106,7 +107,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         </About>
       </article>
 
-      <canvas className="climb" aria-hidden />
+      <Place name="oasis" />
 
       <article className="row prim">
         <div className="mouse" aria-hidden>
@@ -126,7 +127,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         </Opens>
       </article>
 
-      <canvas className="climb" aria-hidden />
+      <Place name="market" />
 
       <article className="row swiggy">
         <Opens project={swiggy} picture className="camel" label="Open Swiggy MCP Agent">
@@ -137,7 +138,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         <About project={swiggy}>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>
           <p>
-            Replies went from <b>129 seconds</b> to about <b>2</b>.
+            Replies went from <b>129 seconds</b> to about&nbsp;<b>2</b>.
           </p>
         </About>
       </article>

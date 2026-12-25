@@ -1,145 +1,90 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { COLS, landingRow, type Board, type Player } from "@/lib/connect4";
-import { board as drawBoard, disc, pitAt, pits, type Sheet } from "@/lib/desert/sketches";
-import { lightNow, openSheet } from "@/lib/desert/sheet";
+import { CoinShow, type Match } from "@/lib/desert/coins";
 import { useDrawing } from "./Sketch";
 
-/** A copy of a drawing, to put back under a disc while it falls. */
-function copy(cv: HTMLCanvasElement) {
-  const c = document.createElement("canvas");
-  c.width = cv.width;
-  c.height = cv.height;
-  c.getContext("2d")!.drawImage(cv, 0, 0);
-  return c;
-}
-
-/** Falls, then settles with one small bounce. */
-function falling(t: number) {
-  if (t < 0.72) return (t / 0.72) ** 2;
-  const u = (t - 0.72) / 0.28;
-  return 1 - 0.045 * Math.sin(Math.PI * u);
-}
-
 /**
- * The Connect 4 board as pits pressed into the sand. The drawing is one canvas; a button lies over each column.
- * A new disc drops in from above, and four in a row are struck through.
+ * The Connect 4 board, standing in the sand. The mouse, or a finger slid along it, moves the held coin, and pressing
+ * (or lifting the finger) lets it go. A button lies over each column for keyboards and screen readers.
  */
 export function SandBoard({
   board,
-  last,
   winCells,
+  turn,
   canPlay,
   me,
   onMove,
-}: {
-  board: Board;
-  /** The cell that was filled last, if it should be seen falling. */
-  last: number | null;
-  winCells: number[] | null;
-  canPlay: boolean;
-  me: Player;
+  onAgain,
+}: Match & {
   onMove: (col: number) => void;
+  /** Pressing the board once a game is over. */
+  onAgain?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const under = useRef<HTMLCanvasElement | null>(null);
-  const frame = useRef(0);
-  const [hover, setHover] = useState<number | null>(null);
+  const pressing = useRef(false);
+  const [show] = useState(() => new CoinShow({ board, winCells, turn, canPlay, me }));
 
-  const row = hover !== null && canPlay ? landingRow(board, hover) : -1;
-  const ghost = row >= 0 ? row * COLS + hover! : null;
-
-  function start(): Sheet | null {
-    cancelAnimationFrame(frame.current);
-    return ref.current && openSheet(ref.current);
-  }
-
-  /** The finished board, with a faint disc where the next one would land. */
-  function still() {
-    const sheet = start();
-    if (!sheet) return;
-    drawBoard(sheet, board, { win: winCells });
-    under.current = copy(ref.current!);
-    showGhost();
-  }
-
-  function showGhost() {
-    const cv = ref.current;
-    if (!cv || !under.current) return;
-    const c = cv.getContext("2d")!;
-    const W = cv.getBoundingClientRect().width;
-    const scale = cv.width / W;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = 1;
-    c.clearRect(0, 0, cv.width, cv.height);
-    c.drawImage(under.current, 0, 0);
-    if (ghost === null) return;
-    const sheet = { c, W, H: cv.height / scale, ...lightNow() };
-    c.setTransform(scale, 0, 0, scale, 0, 0);
-    c.globalAlpha = 0.38;
-    disc(sheet, ...pitAt(W, ghost), me, ghost);
-    c.globalAlpha = 1;
-  }
-
-  function fall(cell: number) {
-    const sheet = start();
-    if (!sheet) return;
-    const { c, W } = sheet;
-    drawBoard(sheet, board, { without: cell });
-    const empty = copy(ref.current!);
-    const [x, y] = pitAt(W, cell);
-    const { r } = pits(W);
-    const time = 260 + (Math.floor(cell / COLS) + 1) * 55;
-    const began = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - began) / time));
-      if (t === 1) return still();
-      c.save();
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.globalAlpha = 1;
-      c.clearRect(0, 0, empty.width, empty.height);
-      c.drawImage(empty, 0, 0);
-      c.restore();
-      disc(sheet, x, -r + (y + r) * falling(t), board[cell], cell);
-      frame.current = requestAnimationFrame(step);
-    };
-    frame.current = requestAnimationFrame(step);
-  }
-
-  useDrawing(ref, still);
-
-  const seen = useRef(board);
-  const onBoard = useEffectEvent(() => {
-    if (seen.current === board) return;
-    seen.current = board;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (last === null || calm) still();
-    else fall(last);
+  useDrawing(ref, () => {
+    if (ref.current) show.open(ref.current);
   });
-  useEffect(() => onBoard(), [board]);
+  useEffect(() => show.show({ board, winCells, turn, canPlay, me }), [show, board, winCells, turn, canPlay, me]);
+  useEffect(() => () => show.leave(), [show]);
 
-  const onGhost = useEffectEvent(() => {
-    // Not while a disc is falling: the board is still being drawn, and shows the ghost when it is done.
-    if (seen.current === board) showGhost();
-  });
-  useEffect(() => onGhost(), [ghost, me]);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  function press(col: number) {
+    const does = show.press(col);
+    if (does === "drop") onMove(col);
+    if (does === "again") onAgain?.();
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const buttons = [...e.currentTarget.children] as HTMLElement[];
+    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    if (!by || at < 0) return;
+    e.preventDefault();
+    buttons[(at + by + COLS) % COLS].focus();
+  }
 
   return (
-    <div className="board" onPointerLeave={() => setHover(null)}>
+    <div className="board">
       <canvas ref={ref} aria-hidden />
-      <div className="columns">
+      <div
+        className="columns"
+        role="group"
+        aria-label="Connect 4 board"
+        data-turn={canPlay ? "mine" : turn ? "theirs" : "over"}
+        data-no-tick
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button) return;
+          pressing.current = true;
+          show.pointAt(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse" || pressing.current) show.pointAt(e.clientX);
+        }}
+        onPointerUp={(e) => {
+          if (!pressing.current || !e.isPrimary) return;
+          pressing.current = false;
+          // Let go of well above or below the board, it was not meant.
+          const box = e.currentTarget.getBoundingClientRect();
+          if (e.clientY > box.top - 24 && e.clientY < box.bottom + 24) press(show.pointAt(e.clientX));
+        }}
+        // The finger turned out to be scrolling the page, or the mouse left with its button down.
+        onPointerCancel={() => (pressing.current = false)}
+        onPointerLeave={() => (pressing.current = false)}
+        onKeyDown={onKeyDown}
+      >
         {Array.from({ length: COLS }, (_, col) => (
           <button
             key={col}
             type="button"
-            onClick={() => onMove(col)}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(col)}
-            onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHover(col)}
-            onBlur={() => setHover(null)}
-            aria-disabled={!canPlay || board[col] !== 0}
-            aria-label={`Drop a disc in column ${col + 1}. ${describe(board, col, me)}`}
+            // Mouse and touch are read from the board as a whole, so this is for keyboards and screen readers.
+            onClick={(e) => e.detail === 0 && press(col)}
+            onFocus={(e) => e.currentTarget.matches(":focus-visible") && show.point(col)}
+            aria-disabled={!canPlay || landingRow(board, col) < 0}
+            aria-label={`Drop a coin in column ${col + 1}. ${describe(board, col, me)}`}
           />
         ))}
       </div>

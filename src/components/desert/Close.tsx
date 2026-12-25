@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { Arrival } from "@/lib/desert/arrival";
 import { wordFont } from "@/lib/desert/sheet";
 import { paintStill } from "@/lib/desert/stills";
 import { css, isDim, sandColours } from "@/lib/desert/pastel";
@@ -12,6 +13,13 @@ import { useDrawing } from "./Sketch";
 /** The desert again at the foot of the page, with one last word standing in it. */
 export function CloseScene() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const life = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const arrival = new Arrival(life.current!);
+    return () => arrival.leave();
+  }, []);
+
   useDrawing(ref, () => {
     wordFont().then(async (family) => {
       const cv = ref.current;
@@ -23,5 +31,10 @@ export function CloseScene() {
       words.draw(c, css(sandColours(hour).ink), cv.width / cv.clientWidth, 0, isDim(hour));
     });
   });
-  return <canvas ref={ref} role="img" aria-label="Hello, standing in the sand" />;
+  return (
+    <>
+      <canvas ref={ref} role="img" aria-label="Convene, standing in the sand" />
+      <canvas ref={life} aria-hidden />
+    </>
+  );
 }

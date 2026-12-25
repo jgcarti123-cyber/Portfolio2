@@ -139,7 +139,8 @@ void main(){
   c=mix(c,uViolet,max(0.,ripple)*.13); c=mix(c,uCream,max(0.,-ripple)*.12);
   if(uGust>0.){
     float sheet=fbm(vec2(p.x*.02-uClock*.55+noise(p*.03)*1.5,p.y*.085+3.));
-    c=mix(c,uCream,clamp(smoothstep(.5,.74,sheet)*uGust*smoothstep(330.,80.,p.y)*(.75+grain*1.6),0.,.8));
+    // Soft veils, and only where the light falls, so the dark faces keep their shape.
+    c=mix(c,uCream,smoothstep(.46,.8,sheet)*uGust*smoothstep(330.,80.,p.y)*smoothstep(.3,.7,tone)*(.4+grain*.2));
   }
   c+=grain*.07;
 
@@ -167,16 +168,16 @@ void main(){
   float h=H+base(w)+(2.4+4.2*a.z)*life*(1.-life*.72)*blow+sin(life*9.+a.y*40.)*.35-life*life*3.*a.w, z=w.y;
   vec2 s=vec2(uSize.x*.5+uEye.x*w.x/z,uEye.y+uEye.x*(uEye.z-h)/z);
   float seen=${NEAR.toFixed(1)}*pow(${(FAR / NEAR).toFixed(5)},texelFetch(uDepth,ivec2(s.x*uScale,(uSize.y-s.y)*uScale),0).r);
-  al=seen>z*.985&&H>3.?pow(1.-life,1.25)*smoothstep(0.,.05,life)*clamp(uGust*1.25+.12,0.,1.):0.;
+  al=seen>z*.985&&H>3.?pow(1.-life,2.2)*smoothstep(0.,.04,life)*clamp(uGust*.9+.12,0.,1.):0.;
   if(uEdge>0.) al*=smoothstep(40.,150.,min(s.x,uSize.x-s.x));
   tone=a.w; tilt=(.1-life*.5)*.7;
   gl_Position=vec4(s.x/uSize.x*2.-1.,1.-s.y/uSize.y*2.,0.,1.);
-  gl_PointSize=uScale*(2.6+a.w*5.5*uGust)*clamp(190./z,.7,1.5);
+  gl_PointSize=uScale*(1.7+a.w*1.9*uGust)*clamp(190./z,.75,1.35);
 }`;
 
 export const GRAIN_FRAGMENT = `${HEAD}
 in float al; in float tone; in float tilt; out vec4 o; uniform vec3 uGrain, uPeach;
 void main(){
-  vec2 q=gl_PointCoord-.5; if(al<=.01||abs(q.y+q.x*tilt)>.13) discard;
-  float k=al*.9*smoothstep(.5,.1,abs(q.x)); o=vec4(mix(uGrain,uPeach,tone)*k,k);
+  vec2 q=gl_PointCoord-.5; if(al<=.01||abs(q.y+q.x*tilt)>.17) discard;
+  float k=al*.8*smoothstep(.5,.1,abs(q.x)); o=vec4(mix(uGrain,uPeach,tone)*k,k);
 }`;

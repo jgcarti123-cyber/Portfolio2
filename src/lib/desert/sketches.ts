@@ -5,7 +5,6 @@ import { clamp, lerp, noise, rng } from "./math";
 import type { Rgb, SandColours } from "./pastel";
 import { grains, pen, ring, scribble, tooth, type Ctx } from "./pencil";
 import { mix, rub, sandAt, step, tooth as paper } from "./rubbed";
-import { traveller } from "./traveller";
 
 /** The colours of the hour, and where its light comes from. */
 export type Light = { pal: Palette; sky: Sky; sand: SandColours };
@@ -243,7 +242,6 @@ export function year({ c, W, H, pal, sky, sand }: Sheet, weeks: number[], margin
     return [colour, edge * step(0.02, 0.62, Math.min(foot, side) + g * 0.8) * paper(px, py, g)];
   });
   c.drawImage(picture, 0, 0, W, H);
-  traveller(c, Math.min(W - 10, W - margin * 0.75), base + 1.5, 19, pal.ink, pal.accent);
   return peaks.map(({ x, h }) => ({ x, y: base - h }));
 }
 
@@ -281,103 +279,4 @@ export function underline({ c, W, pal }: Sheet) {
   c.strokeStyle = pal.ink;
   pen(c, [[1, 3], [W * 0.5, 2.4], [W - 2, 3.2]], { width: 1.1, seed, wobble: 0.7 });
   pen(c, [[W * 0.16, 5.6], [W * 0.92, 5.2]], { width: 0.8, seed: seed + 4, alpha: 0.6, wobble: 0.6, twice: false });
-}
-
-// ---- Connect 4 ------------------------------------------------------------------------------------------
-
-const COLS = 7;
-
-/** Where the pits of the board sit on a sheet this wide: column spacing, first centre and radius. */
-export function pits(W: number) {
-  const gap = W / (COLS + 0.35);
-  return { gap, r: gap * 0.36, ox: gap * 0.68, oy: gap * 0.62, row: gap * 0.94 };
-}
-
-/** The centre of a cell. No two pits are pressed in quite the same place. */
-export function pitAt(W: number, cell: number): Point {
-  const { gap, ox, oy, row } = pits(W);
-  const col = cell % COLS;
-  const r = Math.floor(cell / COLS);
-  const R = rng(cell * 13 + 17);
-  return [ox + col * gap + (R() - 0.5) * 2.4, oy + r * row + (R() - 0.5) * 2.4];
-}
-
-/** Player two by night, when the sand has no orange left in it. */
-const EMBER: Rgb = [0.91, 0.55, 0.3];
-
-/** Discs and hollows are rubbed once for each kind, size and light, then stamped. */
-const stamps = new Map<string, HTMLCanvasElement>();
-/** Room around a disc in its stamp, as a share of its radius. */
-const ROOM = 1.16;
-
-function stamp(sheet: Sheet, kind: string, x: number, y: number, seed: number, at: (r: number) => Parameters<typeof rub>[2]) {
-  const { c, W, pal, sky } = sheet;
-  const { r } = pits(W);
-  const size = Math.ceil(r * 2 * ROOM * c.getTransform().a);
-  const key = [kind, size, seed % 4, pal.ink, pal.accent, Math.sign(sky.L[0])].join();
-  let cv = stamps.get(key);
-  if (!cv) {
-    if (stamps.size > 60) stamps.clear();
-    cv = rub(size, size, at(size / 2 / ROOM));
-    stamps.set(key, cv);
-  }
-  c.drawImage(cv, x - r * ROOM, y - r * ROOM, r * 2 * ROOM, r * 2 * ROOM);
-}
-
-/** A small round heap of sand: player one's is blue (cream by night), player two's, the bot's or John's, is coral. */
-export function disc(sheet: Sheet, x: number, y: number, player: number, seed: number) {
-  const { pal, sand, sky } = sheet;
-  const [light, dark] =
-    player === 2 ? pal.chalk ? [EMBER, mix(EMBER, sand.violet, 0.5)] : [mix(sand.peach, sand.coral, 0.45), mix(sand.coral, sand.deep, 0.2)]
-    : pal.chalk ? [sand.cream, mix(sand.cream, sand.violet, 0.45)]
-    : [mix(sand.violet, sand.deep, 0.35), sand.deep];
-  stamp(sheet, `disc${player}`, x, y, seed, (r: number) => (px, py, g) => {
-    const [dx, dy] = [px / r - ROOM, py / r - ROOM];
-    const wob = 1 + (noise(Math.atan2(dy, dx) * 1.6 + 9 + seed, 2) - 0.5) * 0.07;
-    const d = Math.hypot(dx, dy) / wob;
-    if (d > 1.08) return null;
-    const lean = dx * Math.sign(sky.L[0] || 1) - dy * 0.75;
-    const t = step(-0.75, 0.8, lean * 0.8 + g * 0.55);
-    return [mix(dark, light, t), step(1.03, 0.9, d + g * 0.12) * paper(px, py, g)];
-  });
-}
-
-/** An empty hollow: dark under the edge the light comes over, pale on the far side. */
-function pit(sheet: Sheet, x: number, y: number, seed: number) {
-  const { pal, sand, sky } = sheet;
-  const shade = pal.chalk ? mix(sand.violet, sand.deep, 0.25) : mix(sand.violet, sand.deep, 0.15);
-  const pale = pal.chalk ? sand.violet : sand.peach;
-  stamp(sheet, "pit", x, y, seed, (r: number) => (px, py, g) => {
-    const [dx, dy] = [px / r - ROOM, py / r - ROOM];
-    const wob = 1 + (noise(Math.atan2(dy, dx) * 1.6 + 3 + seed, 5) - 0.5) * 0.07;
-    const d = Math.hypot(dx, dy) / wob;
-    if (d > 1.08) return null;
-    // The shadow lies along the edge towards the light; the far edge catches a little of it.
-    const lean = (dx * Math.sign(sky.L[0] || 1) - dy * 0.75) / 1.25;
-    const inner = step(0.5, 1, d + lean * 0.42 + g * 0.3);
-    const dark = inner * step(-0.15, 0.7, lean + g * 0.2);
-    const rim = step(0.72, 0.98, d + g * 0.16) * step(0.1, 0.75, -lean + g * 0.2);
-    return [dark > rim ? shade : pale, (0.07 + Math.max(dark * 0.8, rim * 0.75)) * step(1.03, 0.94, d + g * 0.1) * paper(px, py, g)];
-  });
-}
-
-/** The whole board, with an optional cell left empty (a disc on its way) and a line through a win. */
-export function board(sheet: Sheet, cells: number[], { without, win }: { without?: number; win?: number[] | null } = {}) {
-  const { c, W, pal } = sheet;
-  const { r } = pits(W);
-  cells.forEach((v, i) => {
-    const [x, y] = pitAt(W, i);
-    if (v && i !== without) disc(sheet, x, y, v, i);
-    else pit(sheet, x, y, i);
-  });
-  if (!win?.length) return;
-  const ends = [win[0], win[win.length - 1]].map((i) => pitAt(W, i));
-  const angle = Math.atan2(ends[1][1] - ends[0][1], ends[1][0] - ends[0][0]);
-  const reach = (p: Point, s: number): Point => [p[0] + Math.cos(angle) * r * s, p[1] + Math.sin(angle) * r * s];
-  const line = [reach(ends[0], -1.25), reach(ends[1], 1.25)];
-  // Struck through in the paper's colour first, so it reads over the sand.
-  c.strokeStyle = pal.paper;
-  pen(c, line, { width: 7, alpha: 1.4, seed: 2, wobble: 0.6 });
-  c.strokeStyle = cells[win[0]] === 1 ? pal.accent : pal.ink;
-  pen(c, line, { width: 2.8, alpha: 1.3, seed: 2, wobble: 0.6 });
 }

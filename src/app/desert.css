@@ -2,6 +2,13 @@
    --paper, --pencil and --ember change with the hour (src/lib/desert/clock.ts sets them on <html>, and a script in
    <head> sets them before the first paint). The drawings read the same colours from src/lib/desert/hours.ts. */
 
+/* How far down the page has been read, for .trail. Registered so that it can be eased. */
+@property --lit {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 :root[data-desert] {
   --background: var(--paper, #e8e5de);
   --foreground: var(--pencil, #23211d);
@@ -263,28 +270,48 @@
       margin-top: 26px;
     }
   }
-  /* The dunes between the projects, the way over them, and whoever is on it. */
-  .climb {
+  /* The places between the projects. Heights match SHEETS in lib/desert/places.ts. */
+  .place {
+    position: relative;
     width: calc(100% + 2 * var(--m));
-    height: 196px;
     margin: 0 calc(var(--m) * -1);
+    pointer-events: none;
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
   }
-  .trail,
-  .walker {
+  .dial {
+    height: 290px;
+  }
+  .oasis {
+    height: 256px;
+    margin-top: 28px;
+  }
+  .market {
+    height: 236px;
+  }
+  /* The way from one place to the next, lit as far down as the page has been read. */
+  .trail {
     position: absolute;
-    z-index: 3;
     top: 0;
     left: 0;
-    pointer-events: none;
-  }
-  .trail {
     width: 100%;
     height: 100%;
+    pointer-events: none;
+    mask-image: linear-gradient(#000 calc(var(--lit) - 180px), transparent var(--lit));
+    transition: --lit 1.8s var(--ease-out-soft);
   }
-  .walker {
-    width: 48px;
-    height: 48px;
-    will-change: transform;
+  /* Whoever walks it. */
+  .beside {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    visibility: hidden;
+    pointer-events: none;
   }
   .row {
     position: relative;
@@ -489,19 +516,28 @@
     position: relative;
     margin-left: -8px;
     width: 336px;
-    aspect-ratio: 560 / 486;
+    aspect-ratio: 1000 / 977;
     canvas {
       width: 100%;
       height: 100%;
     }
   }
-  /* A button over each column. The numbers match pits() in sketches.ts. */
+  /* A button over each column. The numbers match boardPlan() in lib/desert/board.ts. */
   .columns {
     position: absolute;
-    inset: 0 2.45% 0 2.45%;
+    inset: 0;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    button[aria-disabled="true"] {
+    padding: 0 6%;
+    cursor: pointer;
+    /* A finger can slide along the slots, and still scroll the page up and down. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    button {
+      cursor: inherit;
+    }
+    &[data-turn="theirs"] {
       cursor: default;
     }
     button:focus-visible {
@@ -559,9 +595,9 @@
       height: 9px;
       margin-right: 7px;
       border-radius: 50%;
-      background: var(--ember);
+      background: #ee6a43;
       &[data-player="1"] {
-        background: var(--pencil);
+        background: #f5bd55;
       }
     }
     [role="group"] {
@@ -609,11 +645,12 @@
     }
     footer {
       position: absolute;
-      inset: auto var(--m) 22px;
+      /* On a tablet it needs a little of the margins to stay on one line. */
+      inset: auto min(var(--m), max(14px, 50% - 345px)) 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 4px 20px;
+      gap: 4px 14px;
       font-size: 12px;
       a {
         text-decoration: underline;
@@ -733,8 +770,15 @@
         margin-top: 18px;
       }
     }
-    .climb {
-      height: 156px;
+    .dial {
+      height: 204px;
+    }
+    .oasis {
+      height: 178px;
+      margin-top: 0;
+    }
+    .market {
+      height: 172px;
     }
     .row {
       height: auto;
@@ -798,6 +842,7 @@
         bottom: 76px;
       }
       footer {
+        inset: auto var(--m) 22px;
         .sound {
           display: block;
         }

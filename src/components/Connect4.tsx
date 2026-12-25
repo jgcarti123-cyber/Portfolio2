@@ -34,7 +34,6 @@ type Game = {
   board: Board;
   turn: Player;
   starter: Player;
-  last: { index: number; rows: number } | null;
   win: { player: Player; cells: number[] } | null;
   draw: boolean;
 };
@@ -46,19 +45,9 @@ const newGame = (starter: Player): Game => ({
   board: emptyBoard(),
   turn: starter,
   starter,
-  last: null,
   win: null,
   draw: false,
 });
-
-/**
- * The board is found half played, with the visitor to move (and, if they see it, winning). They can carry on from
- * here, or start again from clean sand.
- */
-const HALF_PLAYED = ["0000000", "0000000", "0002000", "0011200", "0121210", "2112122"]
-  .join("")
-  .split("")
-  .map(Number) as Board;
 
 function storedLevel(): Difficulty {
   try {
@@ -91,6 +80,9 @@ function saveSeat(seat: Seat | null) {
   } catch {}
 }
 
+/** The bot answers once the visitor's coin has landed. */
+const BOT_WAITS = 620;
+
 /** Applies one move and works out whether the game is over. */
 function play(game: Game, col: number): Game | null {
   const result = drop(game.board, col, game.turn);
@@ -100,7 +92,6 @@ function play(game: Game, col: number): Game | null {
     ...game,
     board: result.board,
     turn: game.turn === YOU ? BOT : YOU,
-    last: { index: result.row * COLS + col, rows: result.row + 1 },
     win,
     draw: !win && isFull(result.board),
   };
@@ -131,7 +122,7 @@ const SWITCH_SECONDS = 3;
  */
 export function Connect4() {
   const hydrated = useHydrated();
-  const [game, setGame] = useState<Game>(() => ({ ...newGame(YOU), board: HALF_PLAYED }));
+  const [game, setGame] = useState<Game>(() => newGame(YOU));
   const [pickedLevel, setLevel] = useState<Difficulty | null>(null);
   const [score, setScore] = useState({ you: 0, bot: 0 });
   const [pickedOpen, setOpen] = useState<boolean | null>(null);
@@ -184,26 +175,19 @@ export function Connect4() {
   const over = Boolean(game.win) || game.draw;
   const thinking = open && !liveView && game.turn === BOT && !over;
 
-  // The bot replies after a short, human-feeling pause.
   useEffect(() => {
     if (!thinking) return;
     const id = setTimeout(() => {
       const next = play(game, botMove(game.board, BOT, level));
       if (!next) return;
-      playTick(0.7);
       setGame(next);
       if (next.win) setScore((s) => ({ ...s, bot: s.bot + 1 }));
       if (next.win || next.draw) tellMascot({ type: "c4", result: next.win ? "lose" : "draw", level });
-    }, 450);
+    }, BOT_WAITS);
     return () => clearTimeout(id);
   }, [thinking, level, game]);
 
-  // A tick when the opponent's disc lands in a live game.
-  const lastMove = row?.last_move;
   const myTurnLive = Boolean(seat && row && row.turn === seat.seat);
-  useEffect(() => {
-    if (liveView && myTurnLive && lastMove != null) playTick(0.7);
-  }, [liveView, myTurnLive, lastMove]);
 
   // When John joins, the visitor's bot game hands over to the live one after a short countdown.
   const [switchIn, setSwitchIn] = useState(SWITCH_SECONDS);
@@ -289,13 +273,12 @@ export function Connect4() {
     setGame((g) => newGame(g.starter === YOU ? BOT : YOU));
   }
 
+  /** The bot tries harder, or less hard, from its next move on. */
   function changeLevel(l: Difficulty) {
-    if (l === level) return;
     setLevel(l);
     try {
       localStorage.setItem(LEVEL_KEY, l);
     } catch {}
-    setGame(newGame(YOU));
   }
 
   function openChallenge() {
@@ -412,12 +395,11 @@ export function Connect4() {
           : warmingUp
             ? "Warm-up vs bot"
             : game.board.every((c) => c === 0)
-            ? "Your move. Drop a disc"
+            ? "Your move. Drop a coin"
             : "Your move";
 
   const finished = liveView ? liveOver : over;
   const boardNow = liveView && row ? row.board : game.board;
-  const lastNow = liveView && row ? row.last_move : (game.last?.index ?? null);
 
   // Bring the board into view when it matters: John arriving from his Join link, or joining a waiting visitor.
   const calledFor = Boolean(ownerSeat) || joined;
@@ -435,15 +417,16 @@ export function Connect4() {
     <section ref={section} data-ground="connect4" className="play" aria-labelledby="play">
       <SandBoard
         board={boardNow}
-        last={lastNow ?? null}
         winCells={liveView && row ? row.win_cells : (game.win?.cells ?? null)}
-        canPlay={liveView && row ? row.status === "live" && myTurnLive : game.turn === YOU && !over}
+        turn={finished ? null : liveView && row ? row.turn : game.turn}
+        canPlay={liveView ? !liveOver && myTurnLive : game.turn === YOU && !over}
         me={liveView ? seat!.seat : YOU}
         onMove={(col) => {
           if (liveView) return void liveMove(col);
           setOpen(true);
           move(col);
         }}
+        onAgain={liveView ? undefined : restart}
       />
 
       <div className="words">

@@ -1,5 +1,5 @@
 // How each drawing on the home page looks at the desert: from where, and with which words standing in it.
-import { HILLS, LANDS, lay } from "./dunes";
+import { LANDS, lay } from "./dunes";
 import type { View } from "./sand";
 import type { WordSpec } from "./words";
 
@@ -34,28 +34,16 @@ export function heroView(W: number, H: number): Seen & { words: WordSpec[]; arc:
   };
 }
 
-/** One of the climbs between the projects. */
-export function climbView(i: number, W: number, H: number): Seen & Pick<View, "field" | "bare"> {
-  const phone = W < PHONE;
-  const F = phone ? Math.min(740, 260 + W * 0.45) : 740;
-  return {
-    field: lay(HILLS[i].dunes),
-    eye: { W, H, F, horizon: H * (phone ? 0.64 : 0.622), up: 11 },
-    edge: phone ? 60 : 140,
-    bare: true,
-  };
-}
-
 /** The foot of the page. */
 export function closeView(W: number, H: number): Seen & Pick<View, "field" | "bare"> & { words: WordSpec[] } {
   const phone = W < PHONE;
-  const word = phone ? { sx: W - 176, px: 58 } : { sx: W - 322, px: 78 };
+  const word = phone ? { sx: W - 250, px: 58 } : { sx: W - 366, px: 78 };
   return {
     field: lay(LANDS[4]),
     eye: { W, H, F: phone ? Math.min(740, 300 + W * 0.56) : 740, horizon: 128, up: 14 },
     edge: phone ? 0 : 140,
     bare: true,
-    words: [{ text: "Hello.", ...word, z: phone ? 52 : 60, sink: 0.05, tone: 0.95 }],
+    words: [{ text: "Convene.", ...word, z: phone ? 52 : 60, sink: 0.05, tone: 0.95 }],
   };
 }
 

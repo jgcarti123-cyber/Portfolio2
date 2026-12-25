@@ -80,9 +80,9 @@ export default async function Home() {
 
           <Connect4 />
 
-          <section className="close" aria-labelledby="hello">
+          <section className="close" aria-labelledby="convene">
             <div className="words">
-              <h2 id="hello">Come and say hello.</h2>
+              <h2 id="convene">Let’s put our heads together.</h2>
               <p>
                 I’ve been an {job.title} at {job.subtitle} since {job.since}, with a{" "}
                 {degree.subtitle.replace(",", " in")} from {degree.title}.
