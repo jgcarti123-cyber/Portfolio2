@@ -4,10 +4,12 @@ import Script from "next/script";
 import { ClickSound } from "@/components/ClickSound";
 import { EdgeFades } from "@/components/EdgeFades";
 import { GiantHeader } from "@/components/Header";
+import { InnerPages } from "@/components/InnerPages";
 import { Mascot } from "@/components/Mascot";
 import { OwnerHeartbeat } from "@/components/OwnerHeartbeat";
 import { PullCord } from "@/components/PullCord";
 import { profile } from "@/data/site";
+import { themeScript } from "@/lib/desert/hours";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,7 +18,7 @@ const inter = Inter({
   display: "swap",
 });
 
-// Only the big-word tabs and the segmented control use this (after things.bharadwhat.com).
+// The big-word tabs and the segmented control (after things.bharadwhat.com), and everything on the home page.
 const grotesk = Host_Grotesk({
   subsets: ["latin"],
   weight: "variable",
@@ -51,10 +53,6 @@ export const viewport: Viewport = {
   ],
 };
 
-// Applies the theme before first paint so there is no light/dark flash. A choice made with the pull cord always
-// wins; without one, the site is dark from 6pm to 6am India time (IST, UTC+5:30), and follows the device otherwise.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var n=new Date();var h=((n.getUTCHours()*60+n.getUTCMinutes()+330)%1440)/60;var night=h>=18||h<6;var d=t?t==='dark':(night||matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')}catch(e){}})()`;
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -73,7 +71,10 @@ export default function RootLayout({
         <PullCord />
         {/* Everything a project view pushes back when it opens. */}
         <div id="site" className="bg-background">
-          <GiantHeader />
+          {/* The home page draws its own top. */}
+          <InnerPages>
+            <GiantHeader />
+          </InnerPages>
           {children}
         </div>
         {SHOW_MASCOT && <Mascot />}

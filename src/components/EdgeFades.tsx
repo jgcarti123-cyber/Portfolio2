@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 // Soft top/bottom fades so content dissolves at the viewport edges. Each steps aside while a photo (the header's
-// sky, or the closing band marked data-photo) sits under it, so it doesn't wash the picture out.
+// sky, or the closing band marked data-photo) sits under it, so it doesn't wash the picture out. The home page is one sheet of paper and has none.
 export function EdgeFades() {
+  const home = usePathname() === "/";
   const [overTop, setOverTop] = useState(true);
   const [overBottom, setOverBottom] = useState(false);
 
@@ -23,6 +25,8 @@ export function EdgeFades() {
       window.removeEventListener("resize", check);
     };
   }, []);
+
+  if (home) return null;
 
   return (
     <>

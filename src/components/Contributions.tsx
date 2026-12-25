@@ -78,7 +78,7 @@ async function fromPublicMirror(): Promise<Day[] | null> {
 }
 
 /** Full daily history up to today (in the owner's timezone), oldest first. */
-async function getHistory(): Promise<Day[] | null> {
+export async function getHistory(): Promise<Day[] | null> {
   const token = process.env.GITHUB_TOKEN;
   let days: Day[] | null = null;
   try {

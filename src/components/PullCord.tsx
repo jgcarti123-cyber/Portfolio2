@@ -8,9 +8,15 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import { usePathname } from "next/navigation";
+import { currentMoment, pullCord, rememberCord } from "@/lib/desert/clock";
+import { palette } from "@/lib/desert/hours";
+import { cord } from "@/lib/desert/sketches";
 import { onBulbHit, tellMascot } from "@/lib/mascot";
 import { useIsDark } from "@/lib/hooks";
 import { playSwitch } from "@/lib/sound";
+import { openSheet } from "@/lib/desert/sheet";
+import { useDrawing } from "./desert/Sketch";
 
 const MAX_PULL = 44; // how far the cord stretches, in px
 const TRIGGER = 14; // a pull past this flips the lights on release
@@ -18,19 +24,38 @@ const TAP_PULL = 18; // a tap or key press tugs it this far
 const FLICKER_MS = 560; // matches the theme-flicker animations in globals.css
 const SWAP_AT = 0.68; // the moment in the flicker when the overlay fully covers the page
 
-function applyTheme(dark: boolean) {
-  document.documentElement.classList.toggle("dark", dark);
+function rememberTheme(dark: boolean) {
   try {
     localStorage.setItem("theme", dark ? "dark" : "light");
   } catch {}
 }
 
+function applyTheme(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark);
+  rememberTheme(dark);
+}
+
+/** The home page's cord and bulb, drawn in pencil and stretching as it is pulled. */
+function DrawnCord({ pull }: { pull: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const draw = () => {
+    const sheet = ref.current && openSheet(ref.current);
+    if (sheet) cord(sheet, sheet.H - MAX_PULL - 40, pull);
+  };
+  useDrawing(ref, draw);
+  const onPull = useEffectEvent(draw);
+  useEffect(() => onPull(), [pull]);
+  return <canvas ref={ref} aria-hidden />;
+}
+
 /**
  * A light-switch pull cord hanging from the top-right of the window. Pull it (or tap it, or press Enter
- * on it) and the lights flicker off into dark mode, or flicker back on like a warming tube.
+ * on it) and the lights flicker off into dark mode, or flicker back on like a warming tube. On the home page it is
+ * a drawing like everything else there, and pulling it sends the sun across the sky instead.
  */
 export function PullCord() {
   const dark = useIsDark();
+  const home = usePathname() === "/";
   const [pull, setPull] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [swings, setSwings] = useState(0);
@@ -42,10 +67,17 @@ export function PullCord() {
 
   function flip() {
     if (busy.current) return;
-    const toDark = !document.documentElement.classList.contains("dark");
+    // On the home page the sun may still be on its way, so ask where it is rather than what the page looks like.
+    const toDark = home ? !palette(currentMoment().hour).chalk : !document.documentElement.classList.contains("dark");
     playSwitch(toDark);
     tellMascot({ type: "cord", dark: toDark });
     setSwings((n) => n + 1);
+    if (home) {
+      rememberTheme(toDark);
+      pullCord(toDark);
+      return;
+    }
+    rememberCord(toDark ? "dark" : "light");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme(toDark);
       return;
@@ -109,6 +141,26 @@ export function PullCord() {
     if (e.detail === 0) tug();
   }
 
+  const name = dark ? "Turn the lights on (light mode)" : "Turn the lights off (dark mode)";
+  const swing = swings === 0 ? "" : swings % 2 ? "cord-swing-a" : "cord-swing-b";
+
+  if (home)
+    return (
+      <button
+        type="button"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onClick={onClick}
+        data-no-tick
+        aria-label={name}
+        className={`drawn-cord ${swing}`}
+      >
+        <DrawnCord pull={pull} />
+      </button>
+    );
+
   return (
     <>
       <div
@@ -116,9 +168,7 @@ export function PullCord() {
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div
-          className={`flex origin-top flex-col items-center ${
-            swings === 0 ? "" : swings % 2 ? "cord-swing-a" : "cord-swing-b"
-          }`}
+          className={`flex origin-top flex-col items-center ${swing}`}
         >
           <span
             className="w-px bg-neutral-300 dark:bg-neutral-700"
@@ -137,11 +187,7 @@ export function PullCord() {
             onPointerCancel={onPointerCancel}
             onClick={onClick}
             data-no-tick
-            aria-label={
-              dark
-                ? "Turn the lights on (light mode)"
-                : "Turn the lights off (dark mode)"
-            }
+            aria-label={name}
             className="group/bead -mx-3 -mt-px -mb-3 cursor-grab touch-none rounded-full px-3 pt-px pb-3 outline-none select-none active:cursor-grabbing"
           >
             {/* The bulb: warm in both themes, with a soft breathing halo that swells while you reach for it. */}

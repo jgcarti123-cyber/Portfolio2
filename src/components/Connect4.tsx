@@ -1,20 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-} from "react";
-import {
-  ArrowCounterClockwise,
-  ArrowRight,
-  GameController,
-  PaperPlaneTilt,
-  Robot,
-  X,
-} from "@phosphor-icons/react/dist/ssr";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isExpired, JOIN_WINDOW_MS, type GameRow } from "@/lib/c4-shared";
 import { tellMascot } from "@/lib/mascot";
 import {
@@ -24,8 +10,6 @@ import {
   emptyBoard,
   findWin,
   isFull,
-  landingRow,
-  ROWS,
   type Board,
   type Difficulty,
   type Player,
@@ -34,6 +18,8 @@ import { useHydrated } from "@/lib/hooks";
 import { playTick } from "@/lib/sound";
 import { useC4Status } from "@/lib/c4-status";
 import { useLiveGame } from "@/lib/use-live-game";
+import { PencilButton } from "./desert/PencilLink";
+import { SandBoard } from "./desert/SandBoard";
 import { Turnstile } from "./Turnstile";
 
 const YOU: Player = 1;
@@ -64,6 +50,15 @@ const newGame = (starter: Player): Game => ({
   win: null,
   draw: false,
 });
+
+/**
+ * The board is found half played, with the visitor to move (and, if they see it, winning). They can carry on from
+ * here, or start again from clean sand.
+ */
+const HALF_PLAYED = ["0000000", "0000000", "0002000", "0011200", "0121210", "2112122"]
+  .join("")
+  .split("")
+  .map(Number) as Board;
 
 function storedLevel(): Difficulty {
   try {
@@ -111,65 +106,6 @@ function play(game: Game, col: number): Game | null {
   };
 }
 
-// Glossy, glowing discs: a light highlight top-left over the base colour. Seat 1 is coral, seat 2 amber.
-const discColor: Record<Player, string> = {
-  1: "bg-[radial-gradient(circle_at_32%_28%,#ff9a8a_0%,#ff4d4d_45%,#d92f3a_100%)] shadow-[0_0_14px_rgb(255_77_77/0.45)]",
-  2: "bg-[radial-gradient(circle_at_32%_28%,#ffe08a_0%,#ffb800_45%,#e08e00_100%)] shadow-[0_0_14px_rgb(255_184_0/0.45)]",
-};
-
-const pill =
-  "flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-900 dark:hover:text-neutral-300";
-
-const entryButton =
-  "group flex min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm font-medium text-neutral-700 transition-all hover:border-neutral-300 hover:bg-neutral-50 active:scale-[0.98] dark:border-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-900";
-
-const card =
-  "mb-3 rounded-xl bg-neutral-50 ring-1 ring-neutral-200/70 dark:bg-neutral-900 dark:ring-neutral-800";
-
-const field =
-  "w-full rounded-lg bg-white px-3 py-1.5 text-sm outline-none ring-1 ring-neutral-200 placeholder:text-neutral-400 focus:ring-neutral-400 dark:bg-neutral-950 dark:ring-neutral-800 dark:focus:ring-neutral-600";
-
-const primaryButton =
-  "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-700 disabled:cursor-default disabled:opacity-60 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white";
-
-const segment = (active: boolean) =>
-  `relative flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors duration-200 ${
-    active
-      ? "text-neutral-800 dark:text-neutral-100"
-      : "text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
-  }`;
-
-/** John as an amber disc (his colour on the board), with a status ring or dot. */
-function JohnAvatar({
-  state = "idle",
-  online = false,
-  small = false,
-}: {
-  state?: "idle" | "waiting" | "joined";
-  online?: boolean;
-  small?: boolean;
-}) {
-  return (
-    <span
-      className={`relative flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${discColor[2]} ${small ? "size-4 text-[9px]" : "size-7 text-xs"}`}
-      aria-hidden
-    >
-      J
-      {state === "waiting" && (
-        <span className="absolute -inset-1 rounded-full ring-2 ring-[#ffb800]/60 motion-safe:animate-ping" />
-      )}
-      {state === "joined" && (
-        <span className="absolute -inset-1 rounded-full ring-2 ring-[#2da44e]" />
-      )}
-      {state === "idle" && online && (
-        <span
-          className={`absolute -right-0.5 -bottom-0.5 rounded-full bg-[#2da44e] ring-2 ring-white dark:ring-neutral-950 ${small ? "size-1.5" : "size-2.5"}`}
-        />
-      )}
-    </span>
-  );
-}
-
 /** The current time, ticking every second while `active`. */
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -188,96 +124,14 @@ function useNow(active: boolean) {
 
 const SWITCH_SECONDS = 3;
 
-function BoardView({
-  board,
-  last,
-  winCells,
-  over,
-  canPlay,
-  me,
-  onMove,
-}: {
-  board: Board;
-  last: { index: number; rows: number } | null;
-  winCells: number[] | null;
-  over: boolean;
-  canPlay: boolean;
-  me: Player;
-  onMove: (col: number) => void;
-}) {
-  const [hover, setHover] = useState<number | null>(null);
-  const ghostRow = hover !== null && canPlay ? landingRow(board, hover) : -1;
-
-  return (
-    <div className="rounded-xl bg-white p-1.5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_10px_28px_-10px_rgb(0_0_0/0.22)] dark:bg-neutral-900 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_10px_28px_-10px_rgb(0_0_0/0.9)]">
-      {/* Columns are the buttons; overflow-hidden lets discs fall in from above the board. */}
-      <div
-        className="grid grid-cols-7 gap-1 overflow-hidden rounded-lg"
-        onMouseLeave={() => setHover(null)}
-      >
-        {Array.from({ length: COLS }, (_, col) => (
-          <button
-            key={col}
-            type="button"
-            onClick={() => onMove(col)}
-            onMouseEnter={() => setHover(col)}
-            onFocus={() => setHover(col)}
-            disabled={!canPlay || board[col] !== 0}
-            aria-label={`Drop a disc in column ${col + 1}`}
-            className="group/col flex cursor-pointer flex-col gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-default"
-          >
-            {Array.from({ length: ROWS }, (_, row) => {
-              const i = row * COLS + col;
-              const cell = board[i];
-              const isLast = last?.index === i;
-              const winning = winCells?.includes(i);
-              const style = isLast
-                ? ({
-                    "--rows": last!.rows,
-                    animationDuration: `${220 + last!.rows * 45}ms`,
-                  } as CSSProperties)
-                : undefined;
-              return (
-                <span
-                  key={row}
-                  className="relative aspect-square w-full rounded-full bg-neutral-100 shadow-[inset_0_2px_3px_rgb(0_0_0/0.12)] transition-colors group-hover/col:bg-neutral-200/70 group-disabled/col:group-hover/col:bg-neutral-100 dark:bg-neutral-950 dark:shadow-[inset_0_2px_3px_rgb(0_0_0/0.7)] dark:group-hover/col:bg-neutral-800 dark:group-disabled/col:group-hover/col:bg-neutral-950"
-                >
-                  {cell !== 0 && (
-                    <span
-                      key={isLast ? `last-${i}` : i}
-                      className={`absolute inset-0 rounded-full transition-[opacity,transform] duration-300 ${discColor[cell]} ${
-                        isLast ? "c4-drop" : ""
-                      } ${over && winCells && !winning ? "opacity-35" : ""} ${winning ? "scale-[0.86]" : ""}`}
-                      style={style}
-                    >
-                      {winning && (
-                        <span className="absolute inset-[32%] rounded-full bg-white/90 shadow-sm" />
-                      )}
-                    </span>
-                  )}
-                  {cell === 0 && row === ghostRow && col === hover && (
-                    <span
-                      className={`absolute inset-0 rounded-full opacity-30 ${discColor[me]}`}
-                    />
-                  )}
-                </span>
-              );
-            })}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Connect 4 under the GitHub graph. Visitors play a bot, or challenge John: he gets pinged with a private
- * Join link, they play the bot while they wait, and when he joins the board switches over to a live game
- * where the server checks every move.
+ * Connect 4, pressed into the sand. Visitors play a bot, or challenge John: he gets pinged with a private Join link,
+ * they play the bot while they wait, and when he joins the board switches over to a live game where the server
+ * checks every move.
  */
 export function Connect4() {
   const hydrated = useHydrated();
-  const [game, setGame] = useState<Game>(() => newGame(YOU));
+  const [game, setGame] = useState<Game>(() => ({ ...newGame(YOU), board: HALF_PLAYED }));
   const [pickedLevel, setLevel] = useState<Difficulty | null>(null);
   const [score, setScore] = useState({ you: 0, bot: 0 });
   const [pickedOpen, setOpen] = useState<boolean | null>(null);
@@ -294,6 +148,7 @@ export function Connect4() {
     turnstile: string | null;
   } | null>(null);
   const [moveError, setMoveError] = useState("");
+  const section = useRef<HTMLElement>(null);
   const sending = useRef(false); // a live move is on its way to the server
   const [checkKey, setCheckKey] = useState(0); // bumps to re-render the human check after a failed attempt
 
@@ -532,10 +387,9 @@ export function Connect4() {
     (row.status === "expired" || (row.status === "waiting" && isExpired(row))),
   );
 
-  // The switch shows John's side from the moment a challenge starts; the board stays a warm-up against
-  // the bot until he joins, and the status line says so.
+  // From the moment a challenge starts until John joins, the board is a warm-up against the bot, and the status
+  // line says so.
   const warmingUp = !liveView && Boolean(form || waiting || joined);
-  const johnSide = liveView || warmingUp;
 
   const status = liveView
     ? liveOver
@@ -562,446 +416,196 @@ export function Connect4() {
             : "Your move";
 
   const finished = liveView ? liveOver : over;
+  const boardNow = liveView && row ? row.board : game.board;
+  const lastNow = liveView && row ? row.last_move : (game.last?.index ?? null);
+
+  // Bring the board into view when it matters: John arriving from his Join link, or joining a waiting visitor.
+  const calledFor = Boolean(ownerSeat) || joined;
+  useEffect(() => {
+    if (calledFor) section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [calledFor]);
+
+  function playBot() {
+    setOpen(true);
+    pickBot();
+    setGame(newGame(YOU));
+  }
 
   return (
-    <section data-ground="connect4" className="mt-8" aria-label="Connect 4">
-      {!open && (
-        <>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className={`${entryButton} w-full`}
-          >
-            <span className="flex shrink-0 -space-x-1" aria-hidden>
-              <span className={`size-3 rounded-full ${discColor[1]}`} />
-              <span className={`size-3 rounded-full ${discColor[2]}`} />
-            </span>
-            Play Connect 4
-            <GameController
-              size={14}
-              weight="bold"
-              className="shrink-0 text-neutral-400 transition-transform group-hover:rotate-12"
+    <section ref={section} data-ground="connect4" className="play" aria-labelledby="play">
+      <SandBoard
+        board={boardNow}
+        last={lastNow ?? null}
+        winCells={liveView && row ? row.win_cells : (game.win?.cells ?? null)}
+        canPlay={liveView && row ? row.status === "live" && myTurnLive : game.turn === YOU && !over}
+        me={liveView ? seat!.seat : YOU}
+        onMove={(col) => {
+          if (liveView) return void liveMove(col);
+          setOpen(true);
+          move(col);
+        }}
+      />
+
+      <div className="words">
+        <h2 id="play">
+          Connect 4,
+          <br />
+          in the sand
+        </h2>
+        <p>
+          {me.online && canChallenge
+            ? "I’m online right now, so you can play me. The bot is always here too."
+            : "The bot is always here. If I’m online, you can play me instead."}
+        </p>
+
+        {!liveView && (
+          <p className="links">
+            <PencilButton onClick={playBot}>{open && !warmingUp ? "Start again" : "Play the bot"}</PencilButton>
+            {canChallenge && !form && !waiting && !joined && (
+              <PencilButton onClick={pickJohn}>Challenge John</PencilButton>
+            )}
+          </p>
+        )}
+
+        {/* John sees who challenged him and what they wrote. */}
+        {liveView && seat?.seat === 2 && row?.visitor_note && <p className="note">“{row.visitor_note}”</p>}
+
+        {/* Challenging John: the form, then the challenge while it waits, once he joins, or if it timed out. */}
+        {form && !liveView && (
+          <form onSubmit={sendChallenge} className="challenge c4-card-in">
+            <p>
+              {me.online
+                ? "I’ll get a ping on my phone. You play the bot till I join."
+                : "I’m away, but I’ll get a ping on my phone. You play the bot till I join."}
+            </p>
+            <input
+              required
+              maxLength={24}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Your name"
+              aria-label="Your name"
+              autoFocus
             />
-          </button>
-          {/* Under the button, in the same rhythm as the graph's footer: John's status, and a way straight into a challenge. */}
-          {canChallenge && (
-            <div className="mt-2 flex items-center justify-between gap-3 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5 text-neutral-400 dark:text-neutral-600">
-                {(waiting || joined || me.online) && (
-                  <span className="relative flex size-1.5 shrink-0" aria-hidden>
-                    {waiting && (
-                      <span className="absolute inset-0 rounded-full bg-[#ffb800] opacity-60 motion-safe:animate-ping" />
-                    )}
-                    <span
-                      className={`relative size-1.5 rounded-full ${waiting ? "bg-[#ffb800]" : "bg-[#2da44e]"}`}
-                    />
-                  </span>
-                )}
-                <span className="truncate">
-                  {waiting ? (
-                    <>
-                      John&apos;s been pinged{" "}
-                      <span className="tabular-nums">· {clock}</span>
-                    </>
-                  ) : joined ? (
-                    "John joined!"
-                  ) : me.online ? (
-                    "John's online now"
-                  ) : (
-                    "Prefer a real opponent?"
-                  )}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(true);
-                  pickJohn();
-                }}
-                className="group/challenge -mr-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-200"
-              >
-                {waiting ? "Open game" : joined ? "Play now" : "Challenge John"}
-                <ArrowRight
-                  size={11}
-                  weight="bold"
-                  className="transition-transform group-hover/challenge:translate-x-0.5"
-                />
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      <div
-        className={`grid transition-[grid-template-rows,margin] duration-300 ease-out ${open ? "-mb-6 grid-rows-[1fr]" : "mb-0 grid-rows-[0fr]"}`}
-        inert={!open}
-      >
-        <div className="-mx-3 min-h-0 overflow-hidden">
-          {/* Room for the board outline and shadow; it lives inside the clipped row so nothing peeks out when closed. */}
-          <div className="px-3 pb-6">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              {canChallenge || liveView ? (
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="text-xs text-neutral-400 dark:text-neutral-600">
-                    vs
-                  </span>
-                  {/* Who's on the other side of the board; the highlight slides to the live game when it starts. */}
-                  <div
-                    role="radiogroup"
-                    aria-label="Opponent"
-                    className="relative inline-grid min-w-0 grid-cols-2 rounded-lg bg-neutral-100 p-0.5 text-xs dark:bg-neutral-900"
-                  >
-                    <span
-                      aria-hidden
-                      className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] transition-transform duration-300 ease-out dark:bg-neutral-800 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06)] ${johnSide ? "translate-x-full" : ""}`}
-                    />
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={!johnSide}
-                      onClick={pickBot}
-                      title={
-                        liveView && !liveOver
-                          ? "Finish or leave this game first"
-                          : waiting
-                            ? "You're playing the bot while John's on his way"
-                            : undefined
-                      }
-                      className={segment(!johnSide)}
-                    >
-                      <Robot size={13} weight="bold" className="shrink-0" />
-                      Bot
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={johnSide}
-                      onClick={pickJohn}
-                      className={segment(johnSide)}
-                    >
-                      {seat?.seat === 2 ? (
-                        <span
-                          className={`size-3 shrink-0 rounded-full ${discColor[1]}`}
-                          aria-hidden
-                        />
-                      ) : (
-                        <JohnAvatar
-                          small
-                          online={me.online}
-                          state={
-                            waiting ? "waiting" : joined ? "joined" : "idle"
-                          }
-                        />
-                      )}
-                      <span className="max-w-20 truncate">
-                        {liveView ? opponent : "John"}
-                      </span>
-                      {liveView && !liveOver && (
-                        <span
-                          className="size-1.5 shrink-0 rounded-full bg-[#ff4d4d] motion-safe:animate-pulse"
-                          role="img"
-                          aria-label="Live"
-                        />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <h2 className="text-xs font-semibold text-neutral-400 dark:text-neutral-600">
-                  Connect 4 <span className="font-normal">· vs bot</span>
-                </h2>
-              )}
-              <div className="-mr-1.5 ml-auto flex items-center text-[11px]">
-                {!liveView && (
-                  <div
-                    className="flex items-center"
-                    role="group"
-                    aria-label="Bot difficulty"
-                  >
-                    {LEVELS.map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => changeLevel(l)}
-                        aria-pressed={level === l}
-                        className={`cursor-pointer rounded-md px-1 py-0.5 capitalize transition-colors duration-150 ${
-                          level === l
-                            ? "font-medium text-neutral-700 dark:text-neutral-300"
-                            : "text-neutral-400 hover:text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400"
-                        }`}
-                      >
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label="Close Connect 4"
-                  className="ml-1 flex size-5 cursor-pointer items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-600 dark:hover:bg-neutral-900 dark:hover:text-neutral-300"
-                >
-                  <X size={12} weight="bold" />
-                </button>
-              </div>
-            </div>
-
-            {/* John sees who challenged him and what they wrote. */}
-            {liveView && seat?.seat === 2 && row?.visitor_note && (
-              <p className="mb-3 truncate text-xs text-neutral-500 dark:text-neutral-400">
-                “{row.visitor_note}”
+            <input
+              maxLength={140}
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              placeholder="Say hi (optional)"
+              aria-label="A note for John"
+            />
+            {me.human && TURNSTILE_SITE_KEY && (
+              <Turnstile
+                key={checkKey}
+                siteKey={TURNSTILE_SITE_KEY}
+                onToken={(t) => setForm((f) => (f ? { ...f, turnstile: t } : f))}
+              />
+            )}
+            {form.error && (
+              <p className="problem" role="alert">
+                {form.error}
               </p>
             )}
-
-            {/* Challenging John: the form, then the challenge while it waits, once he joins, or if it timed out. */}
-            {form && !liveView && (
-              <form
-                onSubmit={sendChallenge}
-                className={`${card} c4-card-in p-3`}
+            <p className="links">
+              <PencilButton
+                type="submit"
+                disabled={form.sending || (me.human && Boolean(TURNSTILE_SITE_KEY) && !form.turnstile)}
               >
-                <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    {me.online ? (
-                      <>
-                        <span className="text-[#2da44e] dark:text-[#39d353]">
-                          John&apos;s online.
-                        </span>{" "}
-                        He&apos;ll get a ping on his phone.
-                      </>
-                    ) : (
-                      "John's away, but he'll get a ping on his phone."
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setForm(null)}
-                    aria-label="Cancel challenge"
-                    className="-mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-200/60 hover:text-neutral-700 dark:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
-                  >
-                    <X size={11} weight="bold" />
-                  </button>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <input
-                    required
-                    maxLength={24}
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Your name"
-                    aria-label="Your name"
-                    autoFocus
-                    className={field}
-                  />
-                  <input
-                    maxLength={140}
-                    value={form.note}
-                    onChange={(e) => setForm({ ...form, note: e.target.value })}
-                    placeholder="Say hi (optional)"
-                    aria-label="A note for John"
-                    className={field}
-                  />
-                  {me.human && TURNSTILE_SITE_KEY && (
-                    <Turnstile
-                      key={checkKey}
-                      siteKey={TURNSTILE_SITE_KEY}
-                      onToken={(t) =>
-                        setForm((f) => (f ? { ...f, turnstile: t } : f))
-                      }
-                    />
-                  )}
-                  {form.error && (
-                    <p className="text-xs text-[#d92f3a]">{form.error}</p>
-                  )}
-                </div>
-                <div className="mt-2.5 flex items-center justify-between gap-3">
-                  <p className="text-xs leading-snug text-neutral-500 dark:text-neutral-400">
-                    You&apos;ll play the bot till he joins.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={
-                      form.sending ||
-                      (me.human && Boolean(TURNSTILE_SITE_KEY) && !form.turnstile)
-                    }
-                    className={primaryButton}
-                  >
-                    <PaperPlaneTilt size={12} weight="bold" />
-                    {form.sending
-                      ? "Sending…"
-                      : me.human && TURNSTILE_SITE_KEY && !form.turnstile
-                        ? "Checking…"
-                        : "Ping John"}
-                  </button>
-                </div>
-                <p className="mt-2.5 text-[10px] leading-snug text-neutral-400 dark:text-neutral-600">
-                  Saves your name, note and moves for this game, plus a one-way
-                  hash of your connection to limit spam (one challenge every 5
-                  minutes).
+                {form.sending
+                  ? "Sending…"
+                  : me.human && TURNSTILE_SITE_KEY && !form.turnstile
+                    ? "Checking…"
+                    : "Ping John"}
+              </PencilButton>
+              <button type="button" onClick={() => setForm(null)}>
+                Cancel
+              </button>
+            </p>
+            <p className="small">
+              Saves your name, note and moves for this game, plus a one-way hash of your connection to limit spam (one
+              challenge every 5 minutes).
+            </p>
+          </form>
+        )}
+
+        {!liveView && seat?.seat === 1 && row && (
+          <div key={row.status} className="challenge c4-card-in" role="status">
+            {waiting && (
+              <>
+                <p>
+                  <b>John’s been pinged,</b> with {clock} left to join. Play the bot till then.
                 </p>
-              </form>
+                <button type="button" onClick={leave}>
+                  Cancel the challenge
+                </button>
+              </>
             )}
-
-            {!liveView && seat?.seat === 1 && row && (
-              <div
-                key={row.status}
-                className={`${card} c4-card-in flex items-center gap-3 px-3 py-2.5`}
-                role="status"
-              >
-                {waiting && (
-                  <>
-                    <JohnAvatar state="waiting" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
-                        John&apos;s been pinged{" "}
-                        <span className="font-normal tabular-nums text-neutral-400 dark:text-neutral-600">
-                          · {clock}
-                        </span>
-                      </p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                        Play the bot till he joins.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={leave}
-                      className={`${pill} -mr-1 shrink-0 text-xs text-neutral-500`}
-                    >
-                      Cancel
-                    </button>
-                  </>
-                )}
-                {joined && (
-                  <>
-                    <JohnAvatar state="joined" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
-                        John joined!
-                      </p>
-                      <p className="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
-                        Switching over in {Math.max(switchIn, 1)}…
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setLiveView(true)}
-                      className={primaryButton}
-                    >
-                      Play now
-                      <ArrowRight size={12} weight="bold" />
-                    </button>
-                  </>
-                )}
-                {expired && (
-                  <>
-                    <JohnAvatar />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200">
-                        John couldn&apos;t make it
-                      </p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                        Try him again later.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={forget}
-                      className={`${pill} -mr-1 shrink-0 text-xs text-neutral-500`}
-                    >
-                      OK
-                    </button>
-                  </>
-                )}
-                {row.status === "done" && (
-                  <>
-                    <JohnAvatar />
-                    <p className="min-w-0 flex-1 text-[13px] text-neutral-600 dark:text-neutral-400">
-                      Your game with John has ended.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setLiveView(true)}
-                      className={`${pill} -mr-1 shrink-0 text-xs text-neutral-500`}
-                    >
-                      See board
-                    </button>
-                  </>
-                )}
-              </div>
+            {joined && (
+              <>
+                <p>
+                  <b>John joined!</b> Switching over in {Math.max(switchIn, 1)}…
+                </p>
+                <PencilButton onClick={() => setLiveView(true)}>Play now</PencilButton>
+              </>
             )}
-
-            {liveView && row ? (
-              <BoardView
-                board={row.board}
-                last={
-                  row.last_move != null
-                    ? {
-                        index: row.last_move,
-                        rows: Math.floor(row.last_move / COLS) + 1,
-                      }
-                    : null
-                }
-                winCells={row.win_cells}
-                over={liveOver}
-                canPlay={row.status === "live" && myTurnLive}
-                me={seat!.seat}
-                onMove={liveMove}
-              />
-            ) : (
-              <BoardView
-                board={game.board}
-                last={game.last}
-                winCells={game.win?.cells ?? null}
-                over={over}
-                canPlay={game.turn === YOU && !over}
-                me={YOU}
-                onMove={move}
-              />
+            {expired && (
+              <>
+                <p>
+                  <b>John couldn’t make it.</b> Try again later.
+                </p>
+                <button type="button" onClick={forget}>
+                  OK
+                </button>
+              </>
             )}
-
-            <div className="mt-2 flex items-center justify-between gap-3 text-xs text-neutral-400 dark:text-neutral-600">
-              <span
-                aria-live="polite"
-                className={
-                  finished
-                    ? "font-medium text-neutral-700 dark:text-neutral-300"
-                    : undefined
-                }
-              >
-                {status}
-              </span>
-              <span className="-mr-1.5 flex items-center gap-2">
-                {liveView ? (
-                  liveOver ? (
-                    <button type="button" onClick={forget} className={pill}>
-                      Back to bot
-                    </button>
-                  ) : (
-                    <button type="button" onClick={leave} className={pill}>
-                      Leave game
-                    </button>
-                  )
-                ) : (
-                  <>
-                    <span
-                      className="tabular-nums"
-                      aria-label={`Score: you ${score.you}, bot ${score.bot}`}
-                    >
-                      You {score.you} · Bot {score.bot}
-                    </span>
-                    <button type="button" onClick={restart} className={pill}>
-                      <ArrowCounterClockwise size={12} weight="bold" />
-                      New game
-                    </button>
-                  </>
-                )}
-              </span>
-            </div>
-
-            {moveError && liveView && (
-              <p className="mt-1 text-xs text-[#d92f3a]">{moveError}</p>
+            {row.status === "done" && (
+              <>
+                <p>Your game with John has ended.</p>
+                <button type="button" onClick={() => setLiveView(true)}>
+                  See the board
+                </button>
+              </>
             )}
           </div>
-        </div>
+        )}
+
+        {/* Once a game is on: whose move it is, the score, and how hard the bot tries. */}
+        {(open || liveView) && (
+          <div className="game">
+            <p aria-live="polite">
+              <i data-player={liveView ? row?.turn : game.win ? game.win.player : game.turn} aria-hidden />
+              {finished ? <b>{status}</b> : status}
+            </p>
+            {liveView ? (
+              <button type="button" onClick={liveOver ? forget : leave}>
+                {liveOver ? "Back to the bot" : "Leave the game"}
+              </button>
+            ) : (
+              <>
+                <p aria-label={`Score: you ${score.you}, bot ${score.bot}`}>
+                  You {score.you}, bot {score.bot}
+                </p>
+                <div role="group" aria-label="How hard the bot tries">
+                  {LEVELS.map((l) => (
+                    <button key={l} type="button" onClick={() => changeLevel(l)} aria-pressed={level === l}>
+                      {l[0].toUpperCase() + l.slice(1)}
+                    </button>
+                  ))}
+                </div>
+                {over && (
+                  <button type="button" onClick={restart}>
+                    Play again
+                  </button>
+                )}
+              </>
+            )}
+            {moveError && liveView && (
+              <p className="problem" role="alert">
+                {moveError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
