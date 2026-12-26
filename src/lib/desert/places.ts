@@ -10,6 +10,8 @@ import { open2d, pictureOf, screenScale } from "./stills";
 import { PHONE } from "./views";
 import type { Lie, PlaceName } from "./way";
 
+/** Room above every place for what may rise out of it, in px. Matches .place canvas in desert.css. */
+export const HEADROOM = 60;
 /** Heights match .place in desert.css. `y` is how far down the sheet the middle of the ground is. */
 const SHEETS: Record<PlaceName, { px: number; y: number; phone: { px: number; y: number } }> = {
   dial: { px: 9.6, y: 226, phone: { px: 6.4, y: 160 } },
@@ -23,6 +25,15 @@ export function lieOf(name: PlaceName, W: number): Lie {
   const { phone, ...wide } = SHEETS[name];
   return { ...(W < PHONE ? phone : wide), x: W / 2 };
 }
+
+/** The same, on its canvas. */
+export function sheetLie(name: PlaceName, W: number): Lie {
+  const lie = lieOf(name, W);
+  return { ...lie, y: lie.y + HEADROOM };
+}
+
+/** What moves in a place, by the name it has in the shader: how many numbers go together, and the numbers. */
+export type Moving = Record<string, readonly [size: 1 | 2 | 4, values: readonly number[]]>;
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
 const mix = (a: Rgb, b: Rgb, t: number) => a.map((v, i) => lerp(v, b[i], t)) as Rgb;
@@ -59,6 +70,8 @@ class Painter {
   private gl: WebGL2RenderingContext;
   private quad: WebGLVertexArrayObject;
   private programs = new Map<PlaceName, Promise<Program>>();
+  /** The ones that are ready to use. */
+  readonly made = new Map<PlaceName, Program>();
 
   constructor() {
     const gl = this.canvas.getContext("webgl2", { antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
@@ -73,16 +86,26 @@ class Painter {
 
   /** Everything needed to draw a place, put together the first time it is asked for. */
   ready(name: PlaceName) {
-    if (!this.programs.has(name)) this.programs.set(name, programLater(this.gl, QUAD_VERTEX, placeShader(name)));
+    if (!this.programs.has(name)) {
+      const made = programLater(this.gl, QUAD_VERTEX, placeShader(name)).then((p) => {
+        this.made.set(name, p);
+        return p;
+      });
+      this.programs.set(name, made);
+    }
     return this.programs.get(name)!;
   }
 
-  draw(name: PlaceName, { p, at }: Program, W: number, H: number, hour: number) {
+  /** Draws a place and puts it on its sheet. */
+  draw(cv: HTMLCanvasElement, name: PlaceName, { p, at }: Program, moving: Moving) {
     const { gl, canvas } = this;
+    const { clientWidth: W, clientHeight: H } = cv;
+    if (!W || !H) return;
+    const { hour } = currentMoment();
     const scale = screenScale();
     const [w, h] = [Math.round(W * scale), Math.round(H * scale)];
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
-    const { px, x, y } = lieOf(name, W);
+    const { px, x, y } = sheetLie(name, W);
     const light = sky(hour);
     const { chalk, accent } = palette(hour);
     gl.useProgram(p);
@@ -99,11 +122,13 @@ class Painter {
     // The sun lies on the water as far across as it stands in the sky. By night it is the two moons.
     gl.uniform3fv(at("uSun"), chalk ? sand.cream : hex(accent));
     gl.uniform4f(at("uDisc"), W * lerp(0.24, 0.72, clamp(light.d)), y + 2 * px, 1.35 * px, chalk ? 1 : 0);
+    for (const [k, [size, values]] of Object.entries(moving)) gl[`uniform${size}fv`](at(k), values);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindVertexArray(this.quad);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    open2d(cv).drawImage(canvas, 0, 0, W, H);
   }
 }
 
@@ -112,7 +137,7 @@ let painter: Painter | null | undefined;
 const PATIENCE = 700;
 
 /** Draws a place on its sheet, in the light of the hour. */
-export async function paintPlace(cv: HTMLCanvasElement, name: PlaceName) {
+export async function paintPlace(cv: HTMLCanvasElement, name: PlaceName, moving: () => Moving) {
   if (painter?.lost) painter = undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -122,10 +147,7 @@ export async function paintPlace(cv: HTMLCanvasElement, name: PlaceName) {
       const ready = await painter.ready(name);
       clearTimeout(waiting);
       waiting = undefined;
-      const { clientWidth: W, clientHeight: H } = cv;
-      if (!W || !H) return;
-      painter.draw(name, ready, W, H, currentMoment().hour);
-      open2d(cv).drawImage(painter.canvas, 0, 0, W, H);
+      painter.draw(cv, name, ready, moving());
       return;
     }
   } catch (e) {
@@ -137,12 +159,20 @@ export async function paintPlace(cv: HTMLCanvasElement, name: PlaceName) {
   await showPlace(cv, name, () => true);
 }
 
+/** Whether the graphics card has a place ready, so that things can move in it. */
+export const canMove = (name: PlaceName) => !!painter && !painter.lost && painter.made.has(name);
+
+/** Draws a place again at once, if it can be. */
+export function repaintPlace(cv: HTMLCanvasElement, name: PlaceName, moving: Moving) {
+  if (canMove(name)) painter!.draw(cv, name, painter!.made.get(name)!, moving);
+}
+
 /** Shows the ready-made picture of a place, if it is still `wanted` once it is there. */
 async function showPlace(cv: HTMLCanvasElement, name: PlaceName, wanted: () => boolean) {
   const img = await pictureOf(name);
   const W = cv.clientWidth;
   if (!img || !W || !wanted()) return;
-  const { px, y } = lieOf(name, W);
+  const { px, y } = sheetLie(name, W);
   const k = px / SHEETS[name].px;
   const w = DRAWN * k;
   open2d(cv).drawImage(img, (W - w) / 2, y - SHEETS[name].y * k, w, (img.height / img.width) * w);

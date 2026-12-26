@@ -9,6 +9,9 @@ export function smooth(a: number, b: number, v: number) {
   return t * t * (3 - 2 * t);
 }
 
+/** From `a` some of the way to `b`: the same way in the same time, however long each frame takes. */
+export const ease = (a: number, b: number, dt: number, rate: number) => a + (b - a) * (1 - Math.exp(-dt * rate));
+
 /** A repeatable random generator, so a drawing keeps its strokes every time it is redrawn. */
 export function rng(seed: number) {
   let a = seed;

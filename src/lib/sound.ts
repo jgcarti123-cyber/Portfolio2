@@ -55,6 +55,31 @@ export function playTick(pitch = 1) {
   } catch {}
 }
 
+/** A soft bell for the pictures that can be played, some semitones from the D above middle C. */
+export function playNote(semitones: number) {
+  if (typeof window === "undefined" || !read()) return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === "suspended") void ctx.resume();
+    const t = ctx.currentTime;
+    const pitch = 293.66 * 2 ** (semitones / 12);
+    for (const [times, volume, length] of [
+      [1, 0.05, 0.9],
+      [3.01, 0.01, 0.25],
+    ]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = pitch * times;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(volume, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + length);
+    }
+  } catch {}
+}
+
 /** J's voice: short rising chirps. One note for a poke, two for something nice. */
 export function playChirp(pitch = 1, notes = 1) {
   if (typeof window === "undefined" || !read()) return;

@@ -20,6 +20,7 @@ export const revalidate = 3600;
 /** What "Lately:" cycles through under the headline. */
 const LATELY = [
   "Harness engineering",
+  "Inference engineering",
   "Context engineering",
   "Agent memory",
   "RAG pipelines",

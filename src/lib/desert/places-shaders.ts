@@ -1,5 +1,6 @@
 // The three places between the projects, as the graphics card draws them: solid shapes, seen from a little above and
-// lit by the sun of the hour, then rubbed on in the same pastel as the dunes.
+// lit by the sun of the hour, then rubbed on in the same pastel as the dunes. What moves in them is set from outside:
+// the lantern on the stair by climber.ts, and the roofs of the market by roofs.ts.
 import { PITCH, STAIR, type PlaceName } from "./way";
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
@@ -32,6 +33,10 @@ vec2 near(vec2 a, vec2 b){ return a.x<b.x?a:b; }
 
 /** Finding what a ray meets, and what the light is kept from. */
 const LOOKING = `
+// Someone who is not drawn here, but does keep the light off things.
+#ifndef SOMEONE
+#define SOMEONE(p) 1e3
+#endif
 const float PITCH=${f(PITCH)};
 const vec3 INTO=vec3(0.,-sin(PITCH),cos(PITCH)), UP=vec3(0.,cos(PITCH),sin(PITCH));
 float land(vec2 q){ return (fbm(q*.07+3.)-.5)*.9; }
@@ -39,7 +44,7 @@ vec3 normal(vec3 p){ vec2 e=vec2(.02,0.); return normalize(vec3(map(p+e.xyy).x-m
 float march(vec3 ro, vec3 rd, float far, out float m){ float t=0.; m=-1.;
   for(int i=0;i<150;i++){ vec2 d=map(ro+rd*t); if(d.x<.012){ m=d.y; return t; } t+=d.x*SAFE; if(t>far) break; } return -1.; }
 float shadow(vec3 p){ float s=1., t=.15;
-  for(int i=0;i<70;i++){ float d=map(p+uLight*t).x; if(d<.01) return 0.; s=min(s,9.*d/t); t+=max(d*SAFE,.06); if(t>60.) break; } return clamp(s,0.,1.); }
+  for(int i=0;i<70;i++){ vec3 q=p+uLight*t; float d=min(map(q).x,SOMEONE(q)); if(d<.01) return 0.; s=min(s,9.*d/t); t+=max(d*SAFE,.06); if(t>60.) break; } return clamp(s,0.,1.); }
 `;
 
 const PASTEL = `
@@ -97,6 +102,9 @@ vec3 bare(vec3 q, vec2 P){ return sand(q,shadow(q+vec3(0.,.04,0.)))+glow(q,vec3(
 const DIAL = { shapes: `
 #define SAFE .85
 uniform vec3 uWall, uTrim;
+uniform vec4 uLamp;  // the lantern on the stair, in the stair's own measure, and how brightly it burns
+uniform vec4 uWho;   // where whoever carries it has their feet, and how clearly they can be seen
+uniform float uTall;
 const float YAW=${f(STAIR.turn)}, RISE=${f(STAIR.rise)}, TOP=${f(STAIR.top)}, RUN=${f(STAIR.run)};
 const vec3 FOOT=vec3(${STAIR.foot.map(f).join()});
 float arch(vec2 q, float r, float h){ return min(box2(q-vec2(0.,h*.5),vec2(r,h*.5)),length(q-vec2(0.,h))-r); }
@@ -129,6 +137,9 @@ vec2 map(vec3 P0){
     float hh=2.1+k*.75, s=max(max(abs(h.z)-.6,-h.x-1.6),(h.y+(h.x+1.6)*hh*.33-hh)*.95); r=near(r,vec2(max(s,-h.y),6.)); }
   return r;
 }
+float someone(vec3 p){ if(uWho.w<.01) return 1e3; vec3 q=p-uWho.xyz; float k=clamp(q.y/uTall,0.,1.);
+  return max(length(q-vec3(0.,k*uTall,0.))-mix(.72,.42,k),0.)+(1.-uWho.w)*3.; }
+#define SOMEONE(p) someone(p)
 float ground(vec3 q){
   vec3 p=turn(q-FOOT,YAW); float foot=box2(p.xz-vec2(17.,1.),vec2(18.,6.));
   vec2 e=(q.xz-vec2(0.,-2.5))/vec2(38.,11.5); return max((1.-length(e))*2.1,1.-foot/6.5);
@@ -145,10 +156,12 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
     float tick=smoothstep(.40,.46,abs(fract(a)-.5))*step(2.8,r)*step(r,3.7)+smoothstep(.12,.06,abs(r-2.6)); return mix(pastel(mix(uCream,uTrim,.25),tone,.35),uCoral*.85,clamp(tick,0.,1.)*.75*step(e.z,-.2)); }
   return pastel(uWall,tone,.5);
 }
-// A lamp is lit in the pavilion at night.
+// A lamp is lit in the pavilion at night, and at any hour there may be a lantern on the stair.
 vec3 glow(vec3 p, vec3 n, float m){
+  vec3 l=turn(p-FOOT,YAW)-uLamp.xyz; float k=length(l);
+  vec3 lantern=uLamp.w*vec3(1.,.62,.3)*(.8*exp(-k*k*.12)+.2*exp(-k*k*.018))*clamp(.55-dot(turn(n,YAW),l/max(k,.01))*.6,0.,1.)*(.5+.5*uNight);
   vec3 q=turn(p-FOOT,YAW)-vec3(TOP+5.2,TOP*RISE+2.2,0.); float d=length(q);
-  return uNight*vec3(1.,.62,.3)*(.75*exp(-d*d*.16)+.22*exp(-d*d*.02))*clamp(.35-dot(n,turn(q,0.)/max(d,.01))*.75,0.,1.);
+  return lantern+uNight*vec3(1.,.62,.3)*(.75*exp(-d*d*.16)+.22*exp(-d*d*.02))*clamp(.35-dot(n,turn(q,0.)/max(d,.01))*.75,0.,1.);
 }
 `, floor: DRY };
 
@@ -220,6 +233,9 @@ vec3 bare(vec3 q, vec2 P){
 const MARKET = { shapes: `
 #define SAFE .8
 uniform vec3 uWall, uTrim, uTrunk, uMustard, uTeal, uRosy, uSage;
+uniform vec4 uRoof[5]; // where each roof is, and which way it is turned
+uniform vec2 uAir[5];  // how far it rolls, and how much it is flying
+uniform float uTime;
 const int STALLS=5;
 // Where each stall stands, how it is turned, and how tall and wide it is.
 vec4 stall(int i){ return i==0?vec4(-25.4,1.6,.26,7.):i==1?vec4(-13.2,4.6,-.12,9.):i==2?vec4(0.,2.2,.10,7.6):i==3?vec4(12.6,5.,-.16,9.8):vec4(25.,1.6,-.30,7.); }
@@ -228,23 +244,33 @@ vec3 into(vec3 p, vec4 s){ return turn(p-vec3(s.x,0.,s.y),s.z); }
 vec2 shop(vec3 p, vec4 s, float id){
   p=into(p,s); float H=s.w; float far=box(p-vec3(0.,H*.5,0.),vec3(5.2,H*.5+1.1,4.4)); if(far>1.2) return vec2(far,0.);
   float post=max(length(vec2(abs(p.x)-4.1,abs(p.z)-2.4))-.15,p.y-H+.3+(2.6-p.z)*.30+.28*cos(p.x*PI/9.));
-  // The awning slopes to the front and ends in scallops; it sags a little between its poles.
-  float sag=.28*cos(p.x*PI/9.), y=p.y-H+(2.6-p.z)*.30+sag; float cloth=max(max(abs(p.x)-4.5,abs(p.z)-3.1),abs(y)-.09)*.9;
-  float hang=max(max(abs(p.x)-4.5,abs(p.z+3.1)-.09),max(p.y-(H-1.71-sag),H-2.45-sag-scallop(p.x)-p.y))*.9;
-  vec2 r=near(vec2(post,1.),vec2(min(cloth,hang),10.+id));
+  vec2 r=vec2(post,1.);
   // The counter, and heaps of spice along it.
   r=near(r,vec2(box(p-vec3(0.,.95,-1.1),vec3(3.7,.95,1.1)),2.));
   float k=clamp(floor((p.x+3.6)/1.8),0.,3.); vec3 c=p-vec3(-2.7+k*1.8,1.95,-1.15);
   r=near(r,vec2(cyl(c,.8,.16),3.)); r=near(r,vec2(cone(c-vec3(0.,.12,0.),.72,1.05+.3*hash(vec2(k,id)))*.95,20.+mod(k*2.+id*3.,7.)));
-  // A lantern at one corner of the awning.
+  // A lantern at one corner.
   vec3 l=p-vec3(id==1.||id==3.?-3.6:3.6,H-3.35,-3.1); r=near(r,vec2(min(length(l*vec3(1.,.82,1.))-.46,stick(l,vec3(0.),vec3(0.,1.1,0.),.045)),5.));
   return r;
+}
+// A roof slopes to the front and ends in scallops, and sags a little between its poles. In the air it ripples, and the
+// scallops hang as a fringe.
+vec3 under(vec3 p, int i){ p=turn(p-uRoof[i].xyz,uRoof[i].w); float c=cos(uAir[i].x), s=sin(uAir[i].x); p.xy=mat2(c,s,-s,c)*p.xy; return p; }
+vec2 roof(vec3 p, int i){
+  p=under(p,i); float id=10.+float(i), far=box(p-vec3(0.,-.8,0.),vec3(5.,2.7,3.6)); if(far>1.2) return vec2(far,id);
+  float air=uAir[i].y, slope=mix(.30,.38,air), x=abs(p.x);
+  float wave=air*(.5*sin(p.x*.95-uTime*2.1+float(i)*1.7)*(.6+.08*x)+.16*sin(p.z*1.3+uTime*1.6+float(i)));
+  float sag=.28*cos(p.x*PI/9.)*(1.-air)+wave, y=p.y+(2.6-p.z)*slope+sag, front=-5.7*slope-sag;
+  float cloth=max(max(x-4.5,abs(p.z)-3.1),abs(y)-.1)*.8;
+  float drop=mix(.74+scallop(p.x),.42+.34*step(.45,fract(p.x*2.2)),air);
+  float hang=max(max(x-4.5,abs(p.z+3.1)-.09),max(p.y-front,front-drop-p.y))*.7;
+  return vec2(min(cloth,hang),id);
 }
 vec2 pot(vec3 p, vec3 at, float s){ p=(p-at)/s; float q=length(p.xz), y=p.y; float r=.62+.42*sin(clamp(y,0.,1.9)*1.55+.15)-.5*smoothstep(1.35,1.75,y)+.22*smoothstep(1.8,2.05,y); return vec2(max(q-r,max(y-2.05,-y))*.6*s,4.); }
 vec2 heap(vec3 p, vec3 at, float R, float id){ p-=at; vec2 r=vec2(max(cyl(p-vec3(0.,.45,0.),R+.14*p.y,.45),0.)*.9+min(cyl(p-vec3(0.,.45,0.),R,.45),0.),3.); return near(r,vec2(cone(p-vec3(0.,.8,0.),R*.94,R*1.05)*.95,20.+id)); }
 vec2 map(vec3 p){
   vec2 r=vec2(1e3,0.);
-  for(int i=0;i<STALLS;i++) r=near(r,shop(p,stall(i),float(i)));
+  for(int i=0;i<STALLS;i++) r=near(near(r,shop(p,stall(i),float(i))),roof(p,i));
   r=near(r,heap(p,vec3(-19.6,0.,-4.6),1.35,0.)); r=near(r,heap(p,vec3(-16.4,0.,-3.4),1.1,3.)); r=near(r,heap(p,vec3(6.4,0.,-4.4),1.35,5.)); r=near(r,heap(p,vec3(9.5,0.,-3.2),1.1,1.)); r=near(r,heap(p,vec3(-8.2,0.,-3.6),1.05,4.));
   r=near(r,pot(p,vec3(18.6,0.,-3.4),1.25)); r=near(r,pot(p,vec3(21.,0.,-4.6),.85)); r=near(r,pot(p,vec3(-31.6,0.,-1.4),1.15));
   return r;
@@ -259,7 +285,7 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
   if(m<3.5) return pastel(uTrunk,tone+.1*sin(p.y*16.),.3);
   if(m<4.5) return pastel(mix(uWall,uCoral,.35),tone,.7-p.y*.2);
   if(m<5.5) return mix(pastel(uTrim,tone,.3),vec3(1.,.8,.5),uNight);
-  if(m<19.){ int i=int(m-10.+.5); vec3 q=into(p,stall(i)); float s=step(.5,fract(q.x/1.5)); return pastel(s>.5?cloth(float(i)):mix(uCream,uTrim,.3),tone,.3+(q.z<-2.9?.3:0.)); }
+  if(m<19.){ int i=int(m-10.+.5); vec3 q=under(p,i); float s=step(.5,fract(q.x/1.5)); return pastel(s>.5?cloth(float(i)):mix(uCream,uTrim,.3),tone,.3+(q.z<-2.9?.3:0.)); }
   return mix(pastel(spice(m-20.),tone,.25+.3*n.y),spice(m-20.),.34*(1.-smoothstep(.2,.5,tone)));
 }
 vec3 glow(vec3 p, vec3 n, float m){
