@@ -1,15 +1,7 @@
-import { currentMoment } from "./clock";
-import { palette, sky } from "./hours";
-import { sandColours } from "./pastel";
-import type { Light, Sheet } from "./sketches";
+import { LIGHT } from "./light";
+import type { Sheet } from "./sketches";
 
-/** The light and the colours of the hour the page is showing. */
-export function lightNow(): Light {
-  const { hour } = currentMoment();
-  return { pal: palette(hour), sky: sky(hour), sand: sandColours(hour) };
-}
-
-/** Clears a canvas, sized to its box and the screen, and hands it over with the light of the hour. */
+/** Clears a canvas, sized to its box and the screen, and hands it over with the light to draw in. */
 export function openSheet(cv: HTMLCanvasElement): Sheet | null {
   const { width: W, height: H } = cv.getBoundingClientRect();
   if (!W || !H) return null;
@@ -19,7 +11,7 @@ export function openSheet(cv: HTMLCanvasElement): Sheet | null {
   const c = cv.getContext("2d")!;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.lineCap = c.lineJoin = "round";
-  return { c, W, H, ...lightNow() };
+  return { c, W, H, ...LIGHT };
 }
 
 /** The Host Grotesk that next/font loaded, by the name it was given, once it is ready to draw with. */

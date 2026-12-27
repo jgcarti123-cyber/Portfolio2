@@ -25,7 +25,7 @@ export function CopyEmail({ email }: { email: string }) {
       <button
         type="button"
         onClick={copy}
-        className="relative ml-1 inline-flex size-5 translate-y-[3px] cursor-pointer items-center justify-center rounded text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-600 dark:hover:text-neutral-300"
+        className="relative ml-1 inline-flex size-5 translate-y-[3px] cursor-pointer items-center justify-center rounded text-neutral-400 transition-colors hover:text-neutral-700"
         aria-label={copied ? "Email copied" : "Copy email"}
       >
         <span key={String(copied)} className="blur-in">

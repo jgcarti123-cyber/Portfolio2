@@ -3,16 +3,22 @@
 import type { Eye, Field } from "./dunes";
 import { SIZE } from "./dunes";
 import { points, program, QUAD, type Program } from "./gl";
-import { sky } from "./hours";
+import { LIGHT } from "./light";
 import { rng } from "./math";
-import { sandColours } from "./pastel";
-import { COPY_FRAGMENT, GRAIN_FRAGMENT, GRAIN_VERTEX, HAZE_FRAGMENT, LAND_FRAGMENT, LAND_VERTEX, QUAD_VERTEX } from "./shaders";
+import {
+  COPY_FRAGMENT,
+  GRAIN_FRAGMENT,
+  GRAIN_VERTEX,
+  HAZE_FRAGMENT,
+  LAND_FRAGMENT,
+  LAND_VERTEX,
+  QUAD_VERTEX,
+} from "./shaders";
 import type { Words } from "./words";
 
 export type View = {
   field: Field;
   eye: Eye;
-  hour: number;
   /** How far the ground's own swells have drifted. */
   drift?: number;
   /** Only the sand, with no dust over the horizon: for the drawings further down the page. */
@@ -121,7 +127,6 @@ export class Sand {
   private use({ p, at }: Program, v: View, gust: number, clock: number) {
     const { gl } = this;
     gl.useProgram(p);
-    const light = sky(v.hour);
     let count = 0;
     for (let i = 0; i < v.field.length; i += SIZE) if (v.field[i + 4] > 0.05) count++;
     // Dunes that have sunk away are left out, so nothing is spent on them.
@@ -133,14 +138,14 @@ export class Sand {
     gl.uniform1f(at("uDrift"), v.drift ?? 0);
     gl.uniform2f(at("uSize"), v.eye.W, v.eye.H);
     gl.uniform3f(at("uEye"), v.eye.F, v.eye.horizon, v.eye.up);
-    gl.uniform3fv(at("uLight"), light.L);
-    gl.uniform3fv(at("uLow"), light.V);
+    gl.uniform3fv(at("uLight"), LIGHT.sun);
+    gl.uniform3fv(at("uLow"), LIGHT.low);
     gl.uniform1f(at("uScale"), this.scale);
     gl.uniform1f(at("uEdge"), v.edge);
     gl.uniform1f(at("uBare"), v.bare ? 1 : 0);
     gl.uniform1f(at("uGust"), gust);
     gl.uniform1f(at("uClock"), clock);
-    for (const [name, value] of Object.entries(sandColours(v.hour)))
+    for (const [name, value] of Object.entries(LIGHT.sand))
       gl.uniform3fv(at(`u${name[0].toUpperCase()}${name.slice(1)}`), value);
   }
 
@@ -177,8 +182,14 @@ export class Sand {
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.uniform1i(this.land.at("uMask"), 0);
     if (words.length) {
-      gl.uniform4fv(this.land.at("uWord"), words.flatMap((w) => [w.x0, w.x1, w.y0, w.size * 0.95]));
-      gl.uniform2fv(this.land.at("uWordAt"), words.flatMap((w) => [w.z, w.share]));
+      gl.uniform4fv(
+        this.land.at("uWord"),
+        words.flatMap((w) => [w.x0, w.x1, w.y0, w.size * 0.95]),
+      );
+      gl.uniform2fv(
+        this.land.at("uWordAt"),
+        words.flatMap((w) => [w.z, w.share]),
+      );
     }
     gl.bindVertexArray(this.sheet.vao);
     gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0);

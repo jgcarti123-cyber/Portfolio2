@@ -21,7 +21,7 @@ export function SoundWord({ className = "" }: { className?: string }) {
   );
 }
 
-/** The name on the left; the resume and the sound switch on the right, stopping short of the cord. */
+/** The name on the left; the resume and the sound switch on the right. */
 export function Top() {
   return (
     <header className="top">

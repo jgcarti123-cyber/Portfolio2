@@ -53,23 +53,6 @@ export function tooth(c: Ctx, amount: number) {
   c.restore();
 }
 
-/** Faint speckle for the whole page, as a data URL. */
-export function paperGrain() {
-  const n = 220;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = n;
-  const g = cv.getContext("2d")!;
-  const im = g.createImageData(n, n);
-  const r = rng(77);
-  for (let i = 0; i < im.data.length; i += 4) {
-    const v = r();
-    im.data[i] = im.data[i + 1] = im.data[i + 2] = v > 0.5 ? 255 : 0;
-    im.data[i + 3] = Math.abs(v - 0.5) * 26;
-  }
-  g.putImageData(im, 0, 0);
-  return cv.toDataURL();
-}
-
 export type Stroke = {
   width?: number;
   alpha?: number;

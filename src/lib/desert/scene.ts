@@ -1,11 +1,9 @@
-// What the oasis and the market have in common when something happens in them. Each has a scene: chase.ts, roofs.ts.
+// What play.ts asks of the scene at the oasis, which is in chase.ts.
 import type { Ctx } from "./pencil";
-import type { Moving } from "./places";
-import type { Light } from "./sketches";
 import type { Lie } from "./way";
 
-/** What a scene has to know about the sheet it plays on. */
-export type Stage = { W: number; H: number; phone: boolean; lie: Lie; light: Light };
+/** What the scene has to know about the sheet it plays on. */
+export type Stage = { W: number; H: number; phone: boolean; lie: Lie };
 
 export type Scene = {
   /** The place has come into view for the first time. */
@@ -17,11 +15,8 @@ export type Scene = {
   still(stage: Stage): void;
   /** Something goes on, so there has to be another frame. */
   awake(): boolean;
-  /** Something moves that the land shows: its shape, a shadow or a light. */
-  stirs(): boolean;
-  moving(stage: Stage): Moving;
   /** Draws whoever is there, over the land. */
-  draw?(c: Ctx, stage: Stage): void;
+  draw(c: Ctx, stage: Stage): void;
 };
 
 /** Plays a note, some semitones from D. */

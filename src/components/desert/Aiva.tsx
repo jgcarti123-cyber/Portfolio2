@@ -1,7 +1,7 @@
 import type { Project } from "@/data/site";
 import { Film } from "./Film";
 import { Ideas } from "./Ideas";
-import { Court } from "./Place";
+import { Place } from "./Place";
 
 /** AIVA: what it is beside its court of sundials, then its film, and what it is made of. */
 export function Aiva({ project }: { project: Project }) {
@@ -10,7 +10,7 @@ export function Aiva({ project }: { project: Project }) {
       <h2 id="work" data-ground="Featured">
         Work
       </h2>
-      <Court />
+      <Place name="dial" />
       <div className="say">
         <h3>{project.title}</h3>
         <p className="meta">

@@ -6,7 +6,7 @@ import type { Project } from "@/data/site";
 import { camel } from "@/lib/desert/camel";
 import { Aiva } from "./Aiva";
 import { PencilLink } from "./PencilLink";
-import { Place } from "./Place";
+import { Oasis, Place } from "./Place";
 import { Sketch } from "./Sketch";
 import { Trail } from "./Trail";
 
@@ -34,7 +34,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
       <Trail />
       <Aiva project={aiva} />
 
-      <Place name="oasis" />
+      <Oasis />
 
       <article className="row prim">
         <About project={primPets}>
@@ -49,15 +49,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
 
       <article className="row swiggy">
         <Place name="market">
-          <a
-            className="camel"
-            href={swiggy.link?.href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Swiggy MCP Agent on GitHub"
-          >
-            <Sketch draw={camel} />
-          </a>
+          <Sketch className="camel" draw={camel} />
         </Place>
         <About project={swiggy}>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>

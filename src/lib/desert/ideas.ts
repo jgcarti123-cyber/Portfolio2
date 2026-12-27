@@ -4,7 +4,7 @@ import { pen, ring, tooth, type Stroke } from "./pencil";
 import type { Sheet } from "./sketches";
 
 type Point = [x: number, y: number];
-/** Something the pencil does: a line, or a number of dots. `red` is drawn in the hour's accent. */
+/** Something the pencil does: a line, or a number of dots. `red` is drawn in the accent colour. */
 type Mark = { red?: boolean } & ({ line: Point[]; stroke?: Stroke } | { dots: Point[]; size: number });
 
 const along = (n: number, at: (t: number) => Point) => Array.from({ length: n + 1 }, (_, i) => at(i / n));
@@ -223,24 +223,27 @@ function start(line: Point[], far: number): Point[] {
 }
 
 /** Draws idea `i` as far as the pencil has got with it, 0 to 1. */
-export function idea({ c, W, H, pal }: Sheet, i: number, done = 1) {
+export function idea({ c, W, H, ink, accent }: Sheet, i: number, done = 1) {
   const s = Math.min(W, H) / 2 - 4;
+  // A sharper pencil for a small drawing.
+  const fine = Math.min(1, s / 36);
   const marks = MARKS[i]();
   const lengths = marks.map((m) => ("line" in m ? long(m.line) : m.dots.length * DOT));
   let left = lengths.reduce((a, b) => a + b, 0) * done;
   const place = ([x, y]: Point): Point => [W / 2 + x * s, H / 2 + y * s];
   marks.forEach((m, k) => {
     if (left <= 0) return;
-    c.strokeStyle = c.fillStyle = m.red ? pal.accent : pal.ink;
+    c.strokeStyle = c.fillStyle = m.red ? accent : ink;
     if ("line" in m) {
       const line = left < lengths[k] ? start(m.line, left) : m.line;
-      pen(c, line.map(place), { width: 1.4, wobble: 0.6, seed: i * 5 + k + 3, ...m.stroke });
+      const { width = 1.4, wobble = 0.6, ...stroke } = m.stroke ?? {};
+      pen(c, line.map(place), { seed: i * 5 + k + 3, ...stroke, width: width * fine, wobble: wobble * fine });
     } else {
       c.globalAlpha = 0.85;
       for (const dot of m.dots.slice(0, Math.ceil(left / DOT))) {
         const [x, y] = place(dot);
         c.beginPath();
-        c.arc(x, y, m.size, 0, TURN);
+        c.arc(x, y, m.size * fine, 0, TURN);
         c.fill();
       }
     }

@@ -12,21 +12,3 @@ export function useHydrated() {
     () => false,
   );
 }
-
-function subscribeTheme(cb: () => void) {
-  const mo = new MutationObserver(cb);
-  mo.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-  return () => mo.disconnect();
-}
-
-/** Tracks the `dark` class on <html>. */
-export function useIsDark() {
-  return useSyncExternalStore(
-    subscribeTheme,
-    () => document.documentElement.classList.contains("dark"),
-    () => false,
-  );
-}

@@ -1,6 +1,5 @@
 // The three places between the projects, as the graphics card draws them: solid shapes, seen from a little above and
-// lit by the sun of the hour, then rubbed on in the same pastel as the dunes. The roofs of the market move, which is set
-// from outside by roofs.ts.
+// lit from the left, then rubbed on in the same pastel as the dunes.
 import { PITCH, STAIR, type PlaceName } from "./way";
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
@@ -12,9 +11,8 @@ out vec4 o;
 `;
 
 const SHAPES = `
-uniform vec2 uSize; uniform float uScale, uPx, uEdge, uNight; uniform vec2 uAt; uniform vec3 uLight;
+uniform vec2 uSize; uniform float uScale, uPx, uEdge; uniform vec2 uAt; uniform vec3 uLight;
 uniform vec3 uHazeTop, uHaze, uCream, uPeach, uCoral, uDeep, uViolet, uRose;
-uniform vec3 uSun; // the sun's (or the moon's) colour
 const float PI=3.14159265;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -67,7 +65,7 @@ vec3 colour(vec3 p, vec3 n, float m, float sh){
   float lit=dot(n,uLight)*mix(.12,1.,sh);
   float tone=clamp((lit-.03)*1.55,0.,1.)+grain*.2;
   vec3 c=paint(p,n,m,tone);
-  return c+glow(p,n,m)+grain*.07;
+  return c+grain*.07;
 }
 `;
 
@@ -84,18 +82,19 @@ void main(){
   float side=uEdge>0.?min(P.x,uSize.x-P.x)/uEdge-.25:1.2; body=min(body,side+(noise(P*.02+9.)-.5)*.5);
   float cover; vec3 c;
   if(t>0.&&t<g+.01){ vec3 p=ro+rd*t, n=normal(p); c=colour(p,n,m,shadow(p+n*.03)); cover=1.; }
-  else { c=bare(q,P); cover=smoothstep(.02,.62,body+grain*.75); }
+  else { c=bare(q); cover=smoothstep(.02,.62,body+grain*.75); }
   float al=clamp(cover,0.,1.)*(.965+grain*.07)*mix(.76,1.,smoothstep(0.,.3,noise(gl_FragCoord.xy*.5)*.6+grit*.4));
   o=vec4(clamp(c,0.,1.)*al,al);
 }`;
 
 /** Dry ground everywhere. */
 const DRY = `
-vec3 bare(vec3 q, vec2 P){ return sand(q,shadow(q+vec3(0.,.04,0.)))+glow(q,vec3(0.,1.,0.),0.); }
+vec3 bare(vec3 q){ return sand(q,shadow(q+vec3(0.,.04,0.))); }
 `;
 
 /** AIVA: a court of instruments after the Jantar Mantar in Jaipur, buildings made to measure by. */
-const DIAL = { shapes: `
+const DIAL = {
+  shapes: `
 #define SAFE .85
 uniform vec3 uWall, uTrim;
 const float YAW=${f(STAIR.turn)}, RISE=${f(STAIR.rise)}, TOP=${f(STAIR.top)}, RUN=${f(STAIR.run)};
@@ -134,7 +133,8 @@ float ground(vec3 q){
   vec3 p=turn(q-FOOT,YAW); float foot=box2(p.xz-vec2(17.,1.),vec2(18.,6.));
   vec2 e=(q.xz-vec2(0.,-2.5))/vec2(38.,11.5); return max((1.-length(e))*2.1,1.-foot/6.5);
 }
-`, paint: `
+`,
+  paint: `
 vec3 paint(vec3 p, vec3 n, float m, float tone){
   float h=clamp(1.-p.y/17.,0.,1.);
   if(m<1.5) return pastel(uWall,tone,h*.85);
@@ -146,15 +146,13 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
     float tick=smoothstep(.40,.46,abs(fract(a)-.5))*step(2.8,r)*step(r,3.7)+smoothstep(.12,.06,abs(r-2.6)); return mix(pastel(mix(uCream,uTrim,.25),tone,.35),uCoral*.85,clamp(tick,0.,1.)*.75*step(e.z,-.2)); }
   return pastel(uWall,tone,.5);
 }
-// A lamp is lit in the pavilion at night.
-vec3 glow(vec3 p, vec3 n, float m){
-  vec3 q=turn(p-FOOT,YAW)-vec3(TOP+5.2,TOP*RISE+2.2,0.); float d=length(q);
-  return uNight*vec3(1.,.62,.3)*(.75*exp(-d*d*.16)+.22*exp(-d*d*.02))*clamp(.35-dot(n,turn(q,0.)/max(d,.01))*.75,0.,1.);
-}
-`, floor: DRY };
+`,
+  floor: DRY,
+};
 
 /** Prim Pets: water, shade, and somewhere for the animals to drink. */
-const OASIS = { shapes: `
+const OASIS = {
+  shapes: `
 #define SAFE .72
 uniform vec3 uWater, uLeaf, uTrunk, uWall;
 const int PALMS=7;
@@ -186,7 +184,8 @@ vec2 map(vec3 p){
 float pool(vec2 q){ vec2 a=(q-vec2(-3.,-1.6))/vec2(23.,8.2), b=(q-vec2(12.5,-4.6))/vec2(12.5,5.2);
   return min(length(a)-1.,(length(b)-1.)*.8)*6.+.5*sin(q.x*.29+1.)+.36*sin(q.x*.71+q.y*.5+2.)+.18*sin(q.x*1.6-q.y*.7)+max(0.,-21.5-q.x)*.8; }
 float ground(vec3 q){ vec2 e=(q.xz-vec2(0.,-.5))/vec2(38.5,16.5); return (1.-length(e))*2.3; }
-`, paint: `
+`,
+  paint: `
 vec3 paint(vec3 p, vec3 n, float m, float tone){
   if(m<2.5) return pastel(uTrunk,tone+.1*sin(p.y*7.),.4);
   if(m<3.5) return pastel(uLeaf,tone*.8+.14,.35+.4*clamp(-n.y,0.,1.));
@@ -194,10 +193,9 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
   if(m<5.5) return pastel(mix(uWall,uRose,.4),tone,.6);
   return pastel(uLeaf,tone,.55);
 }
-vec3 glow(vec3 p, vec3 n, float m){ return vec3(0.); }
-`, floor: `
-uniform vec4 uDisc; // the sun's reflection: where it lies, how big it is, and whether there are two (night)
-vec3 bare(vec3 q, vec2 P){
+`,
+  floor: `
+vec3 bare(vec3 q){
   float w=pool(q.xz);
   if(w>0.){ vec3 c=sand(q,shadow(q+vec3(0.,.04,0.)));
     // Damp at the edge, then the first grass.
@@ -208,22 +206,18 @@ vec3 bare(vec3 q, vec2 P){
   float deep=smoothstep(0.,-4.5,w), y=(q.z+8.)/16.;
   vec3 sky=mix(mix(uWater,uHazeTop,.35),mix(uHaze,uPeach,.35),smoothstep(.15,1.05,y+grain*.35+ripple*.06)); vec3 c=mix(sky,mix(uWater,uDeep,.2),smoothstep(.75,-.1,y+grain*.3)*.6);
   c=mix(c,uCream,smoothstep(.62,.9,ripple*.5+.45+grain*.4)*.3);
-  // The light lying on it, broken by the ripples.
-  vec2 d=(P-uDisc.xy)+vec2(ripple*2.6,0.); float disc=smoothstep(uDisc.z+.8,uDisc.z-.8,length(d)+grain*2.4); c=mix(c,uSun,disc*(.9-.55*smoothstep(-.3,-.75,ripple+grain*.4)));
-  if(uDisc.w>.5) c=mix(c,uSun,smoothstep(uDisc.z*.58+.8,uDisc.z*.58-.8,length(d-vec2(uDisc.z*2.2,-uDisc.z*.8))+grain*1.)*.85);
   if(t>0.){ vec3 p=at+up*t, n=normal(p); vec3 r=colour(p,n,m,shadow(p+n*.05)); c=mix(c,mix(r,uWater,.34),.78*(1.-.35*smoothstep(.2,.9,ripple))); }
   float sh=shadow(q+vec3(0.,.04,0.)); c=mix(c,uDeep,(1.-sh)*.12);
   c=mix(c,uCream,smoothstep(.55,.1,abs(w+.35)+grain*.6)*.55);
   return c+grain*.05;
-}` };
+}`,
+};
 
-/** The Swiggy agent: a market with everything for dinner. Its lanterns are lit at night. */
-const MARKET = { shapes: `
+/** The Swiggy agent: a market with everything for dinner. */
+const MARKET = {
+  shapes: `
 #define SAFE .8
 uniform vec3 uWall, uTrim, uTrunk, uMustard, uTeal, uRosy, uSage;
-uniform vec4 uRoof[5]; // where each roof is, and which way it is turned
-uniform vec2 uAir[5];  // how far it rolls, and how much it is flying
-uniform float uTime;
 const int STALLS=5;
 // Where each stall stands, how it is turned, and how tall and wide it is.
 vec4 stall(int i){ return i==0?vec4(-25.4,1.6,.26,7.):i==1?vec4(-13.2,4.6,-.12,9.):i==2?vec4(0.,2.2,.10,7.6):i==3?vec4(12.6,5.,-.16,9.8):vec4(25.,1.6,-.30,7.); }
@@ -241,16 +235,12 @@ vec2 shop(vec3 p, vec4 s, float id){
   vec3 l=p-vec3(id==1.||id==3.?-3.6:3.6,H-3.35,-3.1); r=near(r,vec2(min(length(l*vec3(1.,.82,1.))-.46,stick(l,vec3(0.),vec3(0.,1.1,0.),.045)),5.));
   return r;
 }
-// A roof slopes to the front and ends in scallops, and sags a little between its poles. In the air it ripples, and the
-// scallops hang as a fringe.
-vec3 under(vec3 p, int i){ p=turn(p-uRoof[i].xyz,uRoof[i].w); float c=cos(uAir[i].x), s=sin(uAir[i].x); p.xy=mat2(c,s,-s,c)*p.xy; return p; }
-vec2 roof(vec3 p, int i){
-  p=under(p,i); float id=10.+float(i), far=box(p-vec3(0.,-.8,0.),vec3(5.,2.7,3.6)); if(far>1.2) return vec2(far,id);
-  float air=uAir[i].y, slope=mix(.30,.38,air), x=abs(p.x);
-  float wave=air*(.5*sin(p.x*.95-uTime*2.1+float(i)*1.7)*(.6+.08*x)+.16*sin(p.z*1.3+uTime*1.6+float(i)));
-  float sag=.28*cos(p.x*PI/9.)*(1.-air)+wave, y=p.y+(2.6-p.z)*slope+sag, front=-5.7*slope-sag;
+// A roof slopes to the front and ends in scallops, and sags a little between its poles.
+vec3 under(vec3 p, vec4 s){ return into(p,s)-vec3(0.,s.w,0.); }
+vec2 roof(vec3 p, vec4 s, float i){
+  p=under(p,s); float id=10.+i, far=box(p-vec3(0.,-.8,0.),vec3(5.,2.7,3.6)); if(far>1.2) return vec2(far,id);
+  float x=abs(p.x), sag=.28*cos(p.x*PI/9.), y=p.y+(2.6-p.z)*.3+sag, front=-1.71-sag, drop=.74+scallop(p.x);
   float cloth=max(max(x-4.5,abs(p.z)-3.1),abs(y)-.1)*.8;
-  float drop=mix(.74+scallop(p.x),.42+.34*step(.45,fract(p.x*2.2)),air);
   float hang=max(max(x-4.5,abs(p.z+3.1)-.09),max(p.y-front,front-drop-p.y))*.7;
   return vec2(min(cloth,hang),id);
 }
@@ -258,13 +248,14 @@ vec2 pot(vec3 p, vec3 at, float s){ p=(p-at)/s; float q=length(p.xz), y=p.y; flo
 vec2 heap(vec3 p, vec3 at, float R, float id){ p-=at; vec2 r=vec2(max(cyl(p-vec3(0.,.45,0.),R+.14*p.y,.45),0.)*.9+min(cyl(p-vec3(0.,.45,0.),R,.45),0.),3.); return near(r,vec2(cone(p-vec3(0.,.8,0.),R*.94,R*1.05)*.95,20.+id)); }
 vec2 map(vec3 p){
   vec2 r=vec2(1e3,0.);
-  for(int i=0;i<STALLS;i++) r=near(near(r,shop(p,stall(i),float(i))),roof(p,i));
+  for(int i=0;i<STALLS;i++){ vec4 s=stall(i); r=near(near(r,shop(p,s,float(i))),roof(p,s,float(i))); }
   r=near(r,heap(p,vec3(-19.6,0.,-4.6),1.35,0.)); r=near(r,heap(p,vec3(-16.4,0.,-3.4),1.1,3.)); r=near(r,heap(p,vec3(6.4,0.,-4.4),1.35,5.)); r=near(r,heap(p,vec3(9.5,0.,-3.2),1.1,1.)); r=near(r,heap(p,vec3(-8.2,0.,-3.6),1.05,4.));
   r=near(r,pot(p,vec3(18.6,0.,-3.4),1.25)); r=near(r,pot(p,vec3(21.,0.,-4.6),.85)); r=near(r,pot(p,vec3(-31.6,0.,-1.4),1.15));
   return r;
 }
 float ground(vec3 q){ vec2 e=(q.xz-vec2(0.,-.6))/vec2(38.,12.); return (1.-length(e))*2.2; }
-`, paint: `
+`,
+  paint: `
 vec3 cloth(float id){ return id<.5?uCoral:id<1.5?uMustard:id<2.5?uTeal:id<3.5?uRosy:uMustard; }
 vec3 spice(float k){ return k<.5?uMustard:k<1.5?uCoral:k<2.5?uSage:k<3.5?uRosy:k<4.5?uTeal:k<5.5?mix(uCoral,uDeep,.3):uCream; }
 vec3 paint(vec3 p, vec3 n, float m, float tone){
@@ -272,16 +263,13 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
   if(m<2.5) return pastel(uWall,tone,.35+.5*step(n.y,.5)*clamp(1.-p.y/2.,0.,1.));
   if(m<3.5) return pastel(uTrunk,tone+.1*sin(p.y*16.),.3);
   if(m<4.5) return pastel(mix(uWall,uCoral,.35),tone,.7-p.y*.2);
-  if(m<5.5) return mix(pastel(uTrim,tone,.3),vec3(1.,.8,.5),uNight);
-  if(m<19.){ int i=int(m-10.+.5); vec3 q=under(p,i); float s=step(.5,fract(q.x/1.5)); return pastel(s>.5?cloth(float(i)):mix(uCream,uTrim,.3),tone,.3+(q.z<-2.9?.3:0.)); }
+  if(m<5.5) return pastel(uTrim,tone,.3);
+  if(m<19.){ int i=int(m-10.+.5); vec3 q=under(p,stall(i)); float s=step(.5,fract(q.x/1.5)); return pastel(s>.5?cloth(float(i)):mix(uCream,uTrim,.3),tone,.3+(q.z<-2.9?.3:0.)); }
   return mix(pastel(spice(m-20.),tone,.25+.3*n.y),spice(m-20.),.34*(1.-smoothstep(.2,.5,tone)));
 }
-vec3 glow(vec3 p, vec3 n, float m){
-  if(uNight<.5||(m>4.5&&m<5.5)) return vec3(0.); vec3 g=vec3(0.);
-  for(int i=0;i<STALLS;i++){ vec4 s=stall(i); vec3 q=into(p,s)-vec3(i==1||i==3?-3.6:3.6,s.w-3.35,-3.1); float d=length(q); g+=vec3(1.,.6,.28)*(.55*exp(-d*d*.09)+.24*exp(-d*d*.018))*clamp(.45-dot(turn(n,s.z),q/max(d,.01))*.7,0.,1.); }
-  return g;
-}
-`, floor: DRY };
+`,
+  floor: DRY,
+};
 
 const PLACES = { dial: DIAL, oasis: OASIS, market: MARKET };
 

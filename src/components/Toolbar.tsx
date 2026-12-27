@@ -19,18 +19,17 @@ const pages = [
 ] as const;
 
 const base =
-  "relative flex items-center justify-center size-6 -m-1 rounded-md transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:focus-visible:ring-neutral-700";
-const idle =
-  "text-neutral-400 hover:text-neutral-700 dark:text-neutral-600 dark:hover:text-neutral-300";
+  "relative flex items-center justify-center size-6 -m-1 rounded-md transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-neutral-700";
+const idle = "text-neutral-600 hover:text-neutral-300";
 
 function Tip({ label }: { label: string }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-600 opacity-0 transition-all duration-150 group-hover/tip:translate-y-0 group-hover/tip:opacity-100 group-focus-visible/tip:translate-y-0 group-focus-visible/tip:opacity-100 dark:bg-neutral-800 dark:text-neutral-300"
+      className="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-neutral-800 px-2 py-1 text-xs font-medium text-neutral-300 opacity-0 transition-all duration-150 group-hover/tip:translate-y-0 group-hover/tip:opacity-100 group-focus-visible/tip:translate-y-0 group-focus-visible/tip:opacity-100"
     >
       {label}
-      <span className="absolute left-1/2 top-full size-0 -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-neutral-100 dark:border-t-neutral-800" />
+      <span className="absolute left-1/2 top-full size-0 -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-neutral-800" />
     </span>
   );
 }

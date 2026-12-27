@@ -34,7 +34,6 @@ type Burst = {
   keys: string[];
   age: number;
   scrollY: number;
-  dark: boolean;
 };
 
 type Word = { node: Text; start: number; end: number };
@@ -234,7 +233,6 @@ export function createShatter(host: HTMLElement) {
       keys,
       age: 0,
       scrollY: window.scrollY,
-      dark: document.documentElement.classList.contains("dark"),
     });
     lastHit = now;
     return spoken;
@@ -303,11 +301,10 @@ export function createShatter(host: HTMLElement) {
 
   /** Moves every letter one frame. `stop` ends everything at once (a project sheet opened, say). */
   function step(grounds: Ground[], stop = false) {
-    const dark = document.documentElement.classList.contains("dark");
     for (let i = bursts.length - 1; i >= 0; i--) {
       const burst = bursts[i];
       burst.age++;
-      if (stop || Math.abs(window.scrollY - burst.scrollY) > 24 || dark !== burst.dark) {
+      if (stop || Math.abs(window.scrollY - burst.scrollY) > 24) {
         dispose(burst);
         bursts.splice(i, 1);
         continue;

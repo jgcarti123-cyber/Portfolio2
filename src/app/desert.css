@@ -1,6 +1,5 @@
 /* The home page: one sheet of paper with a small column of drawings and words down the middle.
-   --paper, --pencil and --ember change with the hour (src/lib/desert/clock.ts sets them on <html>, and a script in
-   <head> sets them before the first paint). The drawings read the same colours from src/lib/desert/hours.ts. */
+   --paper, --pencil and --ember are the colours the drawings are made with too, in src/lib/desert/light.ts. */
 
 /* How far down the page has been read, for .trail. Registered so that it can be eased. */
 @property --lit {
@@ -9,12 +8,10 @@
   initial-value: 0px;
 }
 
-:root[data-desert] {
-  --background: var(--paper, #e8e5de);
-  --foreground: var(--pencil, #23211d);
-}
-
 .desert {
+  --paper: #ffffff;
+  --pencil: #101935;
+  --ember: #ff5a3c;
   /* The column, its inner margin, and where its second half starts (in line with "Shelf" in the drawing). */
   --w: 800px;
   --m: 52px;
@@ -22,22 +19,14 @@
 
   position: relative;
   overflow-x: clip;
-  background: var(--paper, #e8e5de);
-  color: var(--pencil, #23211d);
-  font: 400 15px/1.5 var(--font-grotesk), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--pencil);
+  font:
+    400 15px/1.5 var(--font-grotesk),
+    system-ui,
+    sans-serif;
   letter-spacing: -0.008em;
   font-feature-settings: normal;
-
-  /* The grain of the paper, over everything. */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 9;
-    pointer-events: none;
-    background: var(--grain);
-    opacity: 0.5;
-  }
 
   main {
     max-width: var(--w);
@@ -139,7 +128,6 @@
   .tools {
     display: flex;
     gap: 20px;
-    margin-right: 40px;
     > *:hover {
       text-decoration: underline;
       text-underline-offset: 4px;
@@ -149,8 +137,8 @@
   /* ---- the dunes ---- */
   .hero {
     position: relative;
-    height: 380px;
-    /* The sky, the sand and the ink, one on top of the other. */
+    height: 300px;
+    /* The sand and the ink, one on top of the other. */
     > canvas {
       position: absolute;
       inset: 0;
@@ -163,7 +151,7 @@
     position: absolute;
     z-index: 3;
     left: var(--m);
-    top: 270px;
+    top: 190px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -187,50 +175,17 @@
       outline-offset: 2px;
     }
   }
-  .sun {
-    position: absolute;
-    z-index: 4;
-    width: 48px;
-    height: 48px;
-    margin: -24px;
-    border-radius: 50%;
-    cursor: grab;
-    touch-action: none;
-    &:active {
-      cursor: grabbing;
-    }
-    &:focus-visible {
-      outline-offset: -5px;
-      border-radius: 50%;
-    }
-  }
-  .sun-label {
-    position: absolute;
-    z-index: 3;
-    white-space: nowrap;
-    font-size: 12px;
-    line-height: 1.35;
-    text-align: center;
-    translate: -50% 0;
-    pointer-events: none;
-    b {
-      display: block;
-      font-variant-numeric: tabular-nums;
-    }
-    button {
-      pointer-events: auto;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-  }
   /* How far the dunes have gone; pressing it sends the wind again. */
   .moved {
     position: absolute;
     z-index: 3;
     right: var(--m);
     bottom: -12px;
+    max-width: calc(100% - 2 * var(--m));
     font-size: 12px;
     line-height: 1.35;
+    text-align: right;
+    text-wrap: balance;
     font-variant-numeric: tabular-nums;
     &::after {
       content: "";
@@ -285,7 +240,7 @@
       height: calc(100% + 60px);
     }
   }
-  /* All of a place can be touched. */
+  /* All of the oasis can be touched. */
   .stir {
     position: absolute;
     inset: 0;
@@ -346,12 +301,10 @@
       }
     }
   }
-  /* A picture cut out by hand and laid on the paper. It shows its own colours when pointed at. */
+  /* A picture in grey. It shows its own colours when pointed at. */
   .cut {
     position: absolute;
     overflow: hidden;
-    clip-path: polygon(0.25% 0.7%, 99.7% 0, 100% 99.3%, 0 100%);
-    mix-blend-mode: multiply;
     img,
     video {
       width: 100%;
@@ -400,10 +353,11 @@
   .film {
     position: relative;
     grid-column: 1 / -1;
-    width: calc(100% + 24px);
-    margin: 34px -12px 0;
+    justify-self: center;
+    width: 560px;
+    max-width: 100%;
+    margin-top: 26px;
     aspect-ratio: 16 / 9;
-    rotate: -0.4deg;
     .cut {
       inset: 0;
     }
@@ -431,51 +385,39 @@
       }
     }
   }
+  /* What it is made of: a drawing and a few words each, in two columns. */
   .ideas {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: var(--b) 1fr;
-    margin-top: 38px;
-    .names {
-      display: flex;
-      flex-direction: column;
-      align-items: start;
-    }
-    button {
-      padding: 4px 0;
-      font-size: 19px;
-      line-height: 1.3;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      opacity: 0.5;
-      transition: opacity 0.3s;
-      &:hover {
-        opacity: 0.8;
-      }
-      &[aria-selected="true"] {
-        opacity: 1;
-      }
+    grid-template-columns: 1fr 1fr;
+    gap: 38px 48px;
+    margin-top: 52px;
+    li {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 22px;
     }
     canvas {
-      width: 130px;
-      height: 130px;
-      margin-left: -10px;
+      width: 62px;
+      height: 62px;
     }
-    .lines {
-      display: grid;
-      max-width: 310px;
-      margin-top: 18px;
+    h4 {
+      font-size: 16px;
+      line-height: 1.3;
+      font-weight: 500;
+      letter-spacing: -0.014em;
     }
     p {
-      grid-area: 1 / 1;
-      text-wrap: balance;
-      visibility: hidden;
-      opacity: 0;
-      &[data-on] {
-        visibility: visible;
-        opacity: 1;
-        transition: opacity 0.4s;
-      }
+      margin-top: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      font-weight: 300;
+      letter-spacing: 0;
+      opacity: 0.78;
+      text-wrap: pretty;
+    }
+    b {
+      font-weight: 500;
     }
   }
 
@@ -491,7 +433,6 @@
       right: 0;
       top: 6px;
       aspect-ratio: 16 / 10.6;
-      rotate: 0.6deg;
     }
   }
   /* Its market beside it, as the court is beside AIVA. */
@@ -510,30 +451,12 @@
       grid-column: 2;
     }
   }
-  /* Where the camel stands, by its feet. Its canvas is wider than it is, for the shadow. */
-  .camel {
-    position: absolute;
-    left: calc(50% - 24px);
+  /* The camel stands in the middle. Its canvas is four times as wide as it is, for the shadow. */
+  .market .camel {
     top: 82px;
-    width: 34px;
-    height: 30px;
-    pointer-events: auto;
-    /* Easier to touch. */
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -8px;
-    }
-    canvas {
-      position: absolute;
-      inset: 0 auto auto -150%;
-      width: 400%;
-      height: 114%;
-      pointer-events: none;
-    }
-  }
-  .market:has(.camel:hover) + .about h3 a {
-    color: var(--ember);
+    left: calc(50% - 75px);
+    width: 136px;
+    height: 34px;
   }
 
   /* ---- the year ---- */
@@ -768,62 +691,12 @@
   }
 }
 
-/* ---- night: chalk on dark paper ---- */
-.dark .desert {
-  .cut {
-    mix-blend-mode: normal;
-    img {
-      filter: grayscale(1) brightness(0.72);
-    }
-  }
-  .aiva .cut {
-    mix-blend-mode: screen;
-    video {
-      filter: grayscale(1) invert(1) contrast(1.05);
-    }
-  }
-}
-.desert :is(.row .cut:is(:hover, :focus-visible), .film:is(:focus-within, [data-lit]) .cut) {
-  mix-blend-mode: normal;
-  img,
-  video {
-    filter: none;
-  }
+.desert :is(.row .cut:is(:hover, :focus-visible) img, .film:is(:focus-within, [data-lit]) video) {
+  filter: none;
 }
 @media (hover: hover) {
-  .desert .film:hover .cut {
-    mix-blend-mode: normal;
-    video {
-      filter: none;
-    }
-  }
-}
-
-/* The light-pull hangs at the top of the page, over everything on it, and scrolls away with it. */
-.drawn-cord {
-  position: absolute;
-  z-index: 40;
-  top: 0;
-  /* In line with the column's right margin. */
-  right: max(42px, calc(50% - 358px));
-  width: 30px;
-  height: 78px;
-  cursor: grab;
-  touch-action: none;
-  transform-origin: 50% 0;
-  outline: none;
-  &:active {
-    cursor: grabbing;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--ember);
-    outline-offset: 3px;
-  }
-  /* Longer than the button, for the length it stretches. */
-  canvas {
-    width: 100%;
-    height: 122px;
-    pointer-events: none;
+  .desert .film:hover video {
+    filter: none;
   }
 }
 
@@ -836,14 +709,11 @@
     .top {
       padding-top: 18px;
     }
-    .tools {
-      margin-right: 34px;
-      .sound {
-        display: none;
-      }
+    .tools .sound {
+      display: none;
     }
     .hero {
-      height: 332px;
+      height: 262px;
     }
     .intro,
     .year .words,
@@ -898,7 +768,6 @@
     }
     .film {
       width: 100%;
-      margin: 26px 0 0;
       button {
         right: 10px;
         bottom: 10px;
@@ -907,30 +776,23 @@
       }
     }
     .ideas {
-      display: block;
-      margin-top: 24px;
-      .names {
-        flex-flow: row wrap;
-        gap: 0 18px;
-      }
-      button {
-        padding: 8px 0;
-        font-size: 17px;
-      }
-      .told {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        margin-top: 18px;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      margin-top: 36px;
+      li {
+        grid-template-columns: 58px 1fr;
       }
       canvas {
-        flex: none;
-        width: 84px;
-        height: 84px;
-        margin: 0;
+        width: 58px;
+        height: 58px;
       }
-      .lines {
-        margin: 0;
+      h4,
+      b {
+        font-weight: 400;
+      }
+      p {
+        margin-top: 3px;
+        opacity: 0.72;
       }
     }
     .prim {
@@ -987,9 +849,6 @@
         }
       }
     }
-  }
-  .drawn-cord {
-    right: 14px;
   }
 }
 

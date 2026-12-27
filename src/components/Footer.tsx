@@ -21,7 +21,7 @@ export function Footer({ style, onPhoto = false }: { style?: React.CSSProperties
   return (
     <footer
       data-ground="footer"
-      className={`fade-in flex items-center justify-between text-xs ${onPhoto ? "text-white/70" : "mt-16 text-neutral-400 dark:text-neutral-600"}`}
+      className={`fade-in flex items-center justify-between text-xs ${onPhoto ? "text-white/70" : "mt-16 text-neutral-400"}`}
       style={style}
     >
       <span>

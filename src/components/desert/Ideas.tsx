@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { calm } from "@/lib/desert/companion";
 import { idea } from "@/lib/desert/ideas";
 import { clamp } from "@/lib/desert/math";
@@ -86,59 +86,19 @@ function Drawing({ at }: { at: number }) {
   return <canvas ref={ref} aria-hidden />;
 }
 
-/** AIVA's ideas by name. Touching one tells it and draws it. */
+/** What AIVA is made of, all told at once: in two columns, or in one on a phone. */
 export function Ideas() {
-  const [at, setAt] = useState(0);
-  const step = (e: KeyboardEvent<HTMLDivElement>) => {
-    const last = IDEAS.length - 1;
-    const to = {
-      ArrowDown: at === last ? 0 : at + 1,
-      ArrowRight: at === last ? 0 : at + 1,
-      ArrowUp: at ? at - 1 : last,
-      ArrowLeft: at ? at - 1 : last,
-      Home: 0,
-      End: last,
-    }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    setAt(to);
-    (e.currentTarget.children[to] as HTMLElement).focus();
-  };
   return (
-    <div className="ideas">
-      <div className="names" role="tablist" aria-label="What AIVA is made of" onKeyDown={step}>
-        {IDEAS.map(([name], i) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`idea-${i}`}
-            aria-controls={`idea-${i}-told`}
-            aria-selected={i === at}
-            tabIndex={i === at ? 0 : -1}
-            onClick={() => setAt(i)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div className="told">
-        <Drawing at={at} />
-        {/* All of them lie on top of each other, so the page stays put when another one is told. */}
-        <div className="lines">
-          {IDEAS.map(([name, line], i) => (
-            <p
-              key={name}
-              role="tabpanel"
-              id={`idea-${i}-told`}
-              aria-labelledby={`idea-${i}`}
-              data-on={i === at || undefined}
-            >
-              {line}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ul className="ideas">
+      {IDEAS.map(([name, line], i) => (
+        <li key={name}>
+          <Drawing at={i} />
+          <div>
+            <h4>{name}</h4>
+            <p>{line}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

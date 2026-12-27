@@ -18,14 +18,12 @@ export type Ask = { text: string; yes: string; no: string };
 export type Tone = "glide" | "snap" | "jolt" | "yellow" | "red";
 
 export type MascotEvent =
-  | { type: "cord"; dark: boolean }
   | { type: "project"; slug: string }
   | { type: "email" }
   | { type: "shelf"; slug: string }
   | { type: "c4"; result: "win" | "lose" | "draw"; level: string };
 
 const EVENT = "mascot";
-const BULB = "mascot:bulb";
 
 export function tellMascot(event: MascotEvent) {
   window.dispatchEvent(new CustomEvent<MascotEvent>(EVENT, { detail: event }));
@@ -35,16 +33,6 @@ export function onMascot(cb: (event: MascotEvent) => void) {
   const listener = (e: Event) => cb((e as CustomEvent<MascotEvent>).detail);
   window.addEventListener(EVENT, listener);
   return () => window.removeEventListener(EVENT, listener);
-}
-
-/** The ball hit the pull cord's bulb. The cord listens and flips the lights. */
-export function hitBulb() {
-  window.dispatchEvent(new Event(BULB));
-}
-
-export function onBulbHit(cb: () => void) {
-  window.addEventListener(BULB, cb);
-  return () => window.removeEventListener(BULB, cb);
 }
 
 export const lines = {
@@ -62,7 +50,6 @@ export const lines = {
 
   // The ball
   kicked: "That’s my ball. I’ll allow it.",
-  bulb: "Clean finish. The lights agree.",
   newBall: "Fresh ball. These things happen.",
   flex: ["Allow me.", "Watch this.", "One second."],
   flexHit: ["Clean.", "And that’s why I’m captain.", "On the house."],
@@ -70,9 +57,6 @@ export const lines = {
   userBreak: ["It grows back.", "That’s coming out of your wages."],
 
   // The rest of the site
-  dark: ["Lights off. The stadium looks better.", "Dark mode. An excellent call."],
-  light: ["A bit bright. We’ll manage.", "Floodlights on."],
-  cordSpam: ["It’s a switch, not a fidget toy.", "Decide. I’ll wait."],
   email: "Copied. Go on, say hello.",
   online: "John’s online. Challenge him at Connect 4. He plays to win.",
   c4Lose: ["A loss. It happens to the best of us.", "The bot sends its regards."],

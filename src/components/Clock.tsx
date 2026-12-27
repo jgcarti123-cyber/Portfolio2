@@ -26,7 +26,7 @@ export function Clock({ timeZone }: { timeZone: string }) {
   return (
     <span
       data-ground="clock"
-      className="text-sm text-neutral-400 tabular-nums dark:text-neutral-600"
+      className="text-sm text-neutral-600 tabular-nums"
       aria-label={time ? `Local time ${time}` : undefined}
       title={`Local time · ${timeZone.replace("_", " ")}`}
     >

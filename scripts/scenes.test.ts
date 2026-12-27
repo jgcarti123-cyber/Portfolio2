@@ -9,13 +9,9 @@ registerHooks({
 });
 const { chase, roomAt, wayRound } = await import("../src/lib/desert/chase.ts");
 const { Dog } = await import("../src/lib/desert/dog.ts");
-const { palette, sky } = await import("../src/lib/desert/hours.ts");
-const { sandColours } = await import("../src/lib/desert/pastel.ts");
-const { roofs } = await import("../src/lib/desert/roofs.ts");
 const { CAT, pool } = await import("../src/lib/desert/way.ts");
 
-const light = { pal: palette(21.4), sky: sky(21.4), sand: sandColours(21.4) };
-const stage: Stage = { W: 800, H: 316, phone: false, lie: { px: 9.6, x: 400, y: 232 }, light };
+const stage: Stage = { W: 800, H: 316, phone: false, lie: { px: 9.6, x: 400, y: 232 } };
 const silent = () => {};
 
 /** Plays on at 60 frames a second. */
@@ -67,21 +63,4 @@ test("the dog and its light can be sent anywhere", () => {
     run(scene, 9);
   }
   assert.ok(scene.awake());
-});
-
-test("every roof comes down on a stall, and after five times on its own", () => {
-  const scene = roofs(silent);
-  const at = () => scene.moving(stage)["uRoof[0]"][1].join();
-  const home = at();
-  scene.arrive();
-  run(scene, 4);
-  assert.equal(at(), home);
-  for (let i = 1; i <= 5; i++) {
-    scene.tap(0, 0);
-    run(scene, 2);
-    scene.tap(0, 0);
-    run(scene, 4);
-    assert.ok(!scene.awake());
-    assert.equal(at() === home, i === 5);
-  }
 });

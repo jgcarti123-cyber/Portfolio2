@@ -45,12 +45,12 @@ export const BALL = [
 
 /**
  * Draws a frame bottom-centred on a canvas `size` pixels square (in sprite pixels), with a one-pixel
- * outline so J reads on both themes. `scale` is CSS pixels per sprite pixel times the device pixel ratio.
+ * outline. `scale` is CSS pixels per sprite pixel times the device pixel ratio.
  */
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   rows: string[],
-  { size, scale, flip, dark }: { size: number; scale: number; flip: boolean; dark: boolean },
+  { size, scale, flip }: { size: number; scale: number; flip: boolean },
 ) {
   ctx.clearRect(0, 0, size * scale, size * scale);
   const w = rows[0].length;
@@ -60,7 +60,7 @@ export function drawFrame(
   const solid = (r: number, c: number) => r >= 0 && r < h && c >= 0 && c < w && rows[r][c] !== ".";
   const at = (c: number) => left + (flip ? w - 1 - c : c);
 
-  ctx.fillStyle = dark ? "#404040" : "#262626";
+  ctx.fillStyle = "#262626";
   for (let r = -1; r <= h; r++) {
     for (let c = -1; c <= w; c++) {
       if (solid(r, c)) continue;

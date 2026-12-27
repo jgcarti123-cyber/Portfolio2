@@ -1,12 +1,11 @@
-// The dog at the oasis runs round the water after a light it can't catch: a firefly by night and a butterfly by day.
-// Wherever someone touches the ground the light goes, and the dog goes too. The cat stays where it is.
+// The dog at the oasis runs round the water after a butterfly it can't catch. Wherever
+// someone touches the ground the butterfly goes, and the dog goes too. The cat stays where it is.
 import { Dog, drawDog, silhouette, type Aim } from "./dog";
+import { css, LIGHT } from "./light";
 import { clamp, ease, lerp, rng, smooth, TAU } from "./math";
-import { css } from "./pastel";
 import type { Ctx } from "./pencil";
 import { cat } from "./pets";
 import type { Scene, Sing, Stage } from "./scene";
-import type { Light } from "./sketches";
 import { CAT, DOG, onSheet, pool, type Spot } from "./way";
 
 type Flat = [x: number, z: number];
@@ -364,13 +363,9 @@ export function chase(sing: Sing): Scene {
       dust = [];
     },
     awake: () => true,
-    // The dog, its shadow and its reflection are all drawn over the land.
-    stirs: () => false,
-    moving: () => ({}),
     draw(c, stage) {
-      const { lie, light, phone } = stage;
-      const { sand, pal } = light;
-      const ink = css(sand.ink);
+      const { lie, phone } = stage;
+      const { sand, ink, accent } = LIGHT;
       const seen = (p: Spot) => onSheet(lie, p);
       const [cx, cy] = seen(CAT);
       const flick = Math.sin(time * 5) * Math.max(0, Math.sin(time * 0.7)) ** 6;
@@ -396,7 +391,7 @@ export function chase(sing: Sing): Scene {
           const [px, py] = seen([x, -y, z]);
           return [px + Math.sin(py * 1.1 + time * 3) * 0.7, py];
         };
-        drawDog(c, body, wavy, u, ink, pal.accent);
+        drawDog(c, body, wavy, u, ink, accent);
       });
       c.fillStyle = css(sand.cream);
       for (const { x, y, z, t, long } of dust) {
@@ -407,11 +402,10 @@ export function chase(sing: Sing): Scene {
         c.fill();
       }
       c.globalAlpha = 1;
-      drawDog(c, body, seen, u, ink, pal.accent);
+      drawDog(c, body, seen, u, ink, accent);
       if (!met) return;
       const [at, below] = [seen(fly.at), seen([fly.at[0], 0, fly.at[2]])];
-      if (pal.chalk) firefly(c, at, below, phone ? 1.6 : 2, time);
-      else butterfly(c, at, below, light, { time, size: phone ? 0.8 : 1, lean: clamp(fly.v[0] * 0.05, -0.5, 0.5) });
+      butterfly(c, at, below, { time, size: phone ? 0.8 : 1, lean: clamp(fly.v[0] * 0.05, -0.5, 0.5) });
     },
   };
 }
@@ -431,8 +425,8 @@ function water(c: Ctx, { lie }: Stage) {
 
 /** The same dog, laid along the ground by the light, but not over the water. */
 function shadow(c: Ctx, stage: Stage, bones: Parameters<typeof silhouette>[1], u: number) {
-  const { W, H, lie, light } = stage;
-  const [lx, ly, lz] = light.sky.L;
+  const { W, H, lie } = stage;
+  const [lx, ly, lz] = LIGHT.sun;
   const long = Math.min(1, 1.7 / Math.hypot(lx / ly, lz / ly));
   c.save();
   c.beginPath();
@@ -440,7 +434,7 @@ function shadow(c: Ctx, stage: Stage, bones: Parameters<typeof silhouette>[1], u
   water(c, stage);
   c.clip("evenodd");
   c.globalAlpha = 0.5;
-  c.fillStyle = css(light.sand.deep);
+  c.fillStyle = css(LIGHT.sand.deep);
   const thin = bones.map(([a, wa, b, wb]) => [a, wa * 0.72, b, wb * 0.72] as const);
   silhouette(c, thin, ([x, y, z]) => onSheet(lie, [x - (lx / ly) * y * long, 0, z - (lz / ly) * y * long]), u);
   c.restore();
@@ -456,37 +450,9 @@ function reflection(c: Ctx, stage: Stage, draw: () => void) {
   c.restore();
 }
 
-function firefly(c: Ctx, [x, y]: Point, [gx, gy]: Point, r: number, time: number) {
-  const wide = 40;
-  c.save();
-  c.globalCompositeOperation = "lighter";
-  // What it lights on the ground, and the air around it.
-  const pale = c.createRadialGradient(0, 0, 0, 0, 0, wide);
-  pale.addColorStop(0, "rgba(255,190,110,.4)");
-  pale.addColorStop(1, "rgba(255,170,90,0)");
-  c.save();
-  c.translate(gx, gy);
-  c.scale(1, 0.4);
-  c.fillStyle = pale;
-  c.fillRect(-wide, -wide, 2 * wide, 2 * wide);
-  c.restore();
-  const near = 15 + Math.sin(time * 9) * 1.5;
-  const halo = c.createRadialGradient(x, y, 0, x, y, near);
-  halo.addColorStop(0, "rgba(255,214,150,.75)");
-  halo.addColorStop(0.3, "rgba(255,190,110,.22)");
-  halo.addColorStop(1, "rgba(255,170,90,0)");
-  c.fillStyle = halo;
-  c.fillRect(x - near, y - near, 2 * near, 2 * near);
-  c.restore();
-  c.fillStyle = "#fff3d8";
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
-}
-
 type Flight = { time: number; size: number; lean: number };
-function butterfly(c: Ctx, [x, y]: Point, [gx, gy]: Point, { sand, pal }: Light, { time, size, lean }: Flight) {
-  c.fillStyle = css(sand.deep, 0.35);
+function butterfly(c: Ctx, [x, y]: Point, [gx, gy]: Point, { time, size, lean }: Flight) {
+  c.fillStyle = css(LIGHT.sand.deep, 0.35);
   c.beginPath();
   c.ellipse(gx, gy, 2.6 * size, size, 0, 0, TAU);
   c.fill();
@@ -494,7 +460,7 @@ function butterfly(c: Ctx, [x, y]: Point, [gx, gy]: Point, { sand, pal }: Light,
   c.translate(x, y);
   c.rotate(lean);
   c.scale(size, size);
-  c.fillStyle = pal.accent;
+  c.fillStyle = LIGHT.accent;
   const open = 0.25 + 0.75 * Math.abs(Math.sin(time * 15));
   for (const side of [-open, open]) {
     c.beginPath();

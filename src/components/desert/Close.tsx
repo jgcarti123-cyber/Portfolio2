@@ -2,10 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { Arrival } from "@/lib/desert/arrival";
+import { INK } from "@/lib/desert/light";
 import { wordFont } from "@/lib/desert/sheet";
 import { paintStill } from "@/lib/desert/stills";
-import { css, isDim, sandColours } from "@/lib/desert/pastel";
-import { currentMoment } from "@/lib/desert/clock";
 import { closeView } from "@/lib/desert/views";
 import { Words } from "@/lib/desert/words";
 import { useDrawing } from "./Sketch";
@@ -27,8 +26,7 @@ export function CloseScene() {
       const { words: specs, ...view } = closeView(cv.clientWidth, cv.clientHeight);
       const words = new Words(specs, view.eye, family);
       const c = await paintStill(cv, "close", { ...view, words });
-      const { hour } = currentMoment();
-      words.draw(c, css(sandColours(hour).ink), cv.width / cv.clientWidth, 0, isDim(hour));
+      words.draw(c, INK, cv.width / cv.clientWidth, 0);
     });
   });
   return (

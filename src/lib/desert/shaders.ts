@@ -121,7 +121,7 @@ void main(){
   // The flat between the dunes.
   vec3 flat_=mix(uCoral,uPeach,smoothstep(.35,.9,tone+grain*.3+noise(p*.05)*.35));
   c=mix(mix(uViolet,flat_,smoothstep(.2,.45,tone)),c,on);
-  // Warmer underfoot, so the words stand clear of it at dusk.
+  // Warmer underfoot, so the words stand clear of it.
   c=mix(c,uPeach,smoothstep(150.,78.,p.y)*.6);
 
   // The page's words throw shadows, longer in the morning and the evening.

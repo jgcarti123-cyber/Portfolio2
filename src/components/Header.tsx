@@ -17,12 +17,12 @@ import { SoundToggle, Toolbar } from "./Toolbar";
  */
 export function GiantHeader() {
   return (
-    <header className="giant-head on-photo dark fade-in relative isolate overflow-hidden px-5 pt-3 sm:px-8">
-      {/* The sky behind the name and the page words. The header runs in dark colours so its text sits in white. */}
+    <header className="giant-head on-photo fade-in relative isolate overflow-hidden px-5 pt-3 sm:px-8">
+      {/* The sky behind the name and the page words. Everything on it is set in white (see .on-photo). */}
       <Image src="/header-sky.jpg" alt="" fill priority quality={90} sizes="100vw" className="-z-10 object-cover" />
-      {/* Resume (from tablets up), sound and the clock in the top-right corner, stopping short of the pull cord's
-          bulb. On phones Resume sits in the line under the name instead. */}
-      <div className="relative z-[2] mr-9 flex items-center justify-end gap-3 sm:mr-14">
+      {/* Resume (from tablets up), sound and the clock in the top-right corner. On phones Resume sits in the line under
+          the name instead. */}
+      <div className="relative z-[2] flex items-center justify-end gap-3">
         <a
           href={resume}
           download

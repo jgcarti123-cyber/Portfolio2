@@ -1,10 +1,10 @@
-// How a coin falls: faster and faster, then one small bounce.
+// How a coin falls: faster and faster, then the smallest of bounces.
 // (No imports, so the tests can load this file on its own.)
 
 /** Pull, in board gaps per second squared. */
 const PULL = 62;
-/** How much of its speed it keeps when it lands. */
-const SPRING = 0.24;
+/** How much of its speed it keeps when it lands. More than this and it is seen to leave its hole again. */
+const SPRING = 0.07;
 
 export type Fall = { gone: number; landed: boolean; done: boolean };
 

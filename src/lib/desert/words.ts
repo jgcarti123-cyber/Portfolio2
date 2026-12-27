@@ -13,7 +13,7 @@ export type WordSpec = {
   z: number;
   /** How deep it is buried, as a share of its size. */
   sink: number;
-  /** Further words are fainter, though less so when the light is low. */
+  /** Further words are fainter. */
   tone: number;
 };
 
@@ -97,7 +97,7 @@ export class Words {
     return cv;
   }
 
-  draw(c: Ctx, ink: string, scale: number, drift: number, dim: boolean) {
+  draw(c: Ctx, ink: string, scale: number, drift: number) {
     const { F, horizon, up } = this.eye;
     const feet = this.stand(drift);
     // The furthest first.
@@ -105,18 +105,17 @@ export class Words {
       const w = this.words[i];
       const y = horizon + (F * (up - feet[i].y0)) / w.z;
       const line = this.sand(w, drift);
-      const tone = 1 - (1 - w.tone) * (dim ? 0.25 : 1);
       c.save();
       c.beginPath();
       c.moveTo(w.sx - 20, 0);
       line.forEach((p) => c.lineTo(...p));
       c.lineTo(w.sx + w.wide + 20, 0);
       c.clip();
-      c.globalAlpha = tone;
+      c.globalAlpha = w.tone;
       c.drawImage(this.stamp(w, ink, scale), w.sx - 4, y - w.px, w.wide + 8, w.px * 1.4);
       c.restore();
       c.strokeStyle = ink;
-      c.globalAlpha = 0.85 * tone;
+      c.globalAlpha = 0.85 * w.tone;
       c.lineWidth = 1.1;
       c.beginPath();
       line.forEach((p) => c.lineTo(...p));

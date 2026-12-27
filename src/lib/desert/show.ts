@@ -1,11 +1,8 @@
 // The desert at the top of the page. It lies still for a few seconds, then the wind comes up and carries the sand
-// off into another landscape. Three sheets lie on top of each other: the sky, the sand, and what is drawn in ink.
-import { currentMoment, onHour } from "./clock";
-import { crest, fieldAt, inSight, project, SIZE, type Eye, type Field } from "./dunes";
-import { drawHeavens } from "./heavens";
-import { lerp, smooth } from "./math";
-import { css, isDim, sandColours } from "./pastel";
-import type { Ctx } from "./pencil";
+// off into another landscape. Two sheets lie on top of each other: the sand, and the words in ink.
+import { fieldAt, type Eye } from "./dunes";
+import { INK } from "./light";
+import { lerp } from "./math";
 import { Sand } from "./sand";
 import { open2d, screenScale, showPicture } from "./stills";
 import { heroView } from "./views";
@@ -26,10 +23,7 @@ const DRIFT = 0.48;
 let blown = 0;
 
 export type Shown = {
-  hour: number;
-  live: boolean;
-  /** Where the sun is, and the words, so the real controls can lie on top. */
-  sun: [number, number];
+  /** Where the words are, so the real links can lie on top. */
   words: WordLink[];
   /** How far the wind has carried the dunes, or null if they can't be moved here. */
   metres: number | null;
@@ -37,16 +31,13 @@ export type Shown = {
   calm: boolean;
 };
 
-type Sheets = Record<"sky" | "sand" | "ink", HTMLCanvasElement>;
+type Sheets = Record<"sand" | "ink", HTMLCanvasElement>;
 
 export class DuneShow {
-  arc = { x0: 0, x1: 1, base: 0, rise: 0 };
-
   private sand: Sand | null;
   private eye: Eye = { W: 0, H: 0, F: 1, horizon: 0, up: 1 };
   private edge = 0;
   private words: Words | null = null;
-  private sun: [number, number] = [0, 0];
 
   /** Where the wind started from, while it blows. */
   private from: number | null = null;
@@ -54,8 +45,6 @@ export class DuneShow {
   private rest = FIRST;
   private gust = BREEZE;
   private clock = 3;
-  /** Where the great crests stood before, and how clearly that can still be seen. */
-  private past: [Field, number][] = [];
 
   /**
    * The land is always drawn in full. A machine that can't keep up while it moves draws it every second or third
@@ -71,7 +60,6 @@ export class DuneShow {
   private stale = true;
   private seen = true;
   private left = false;
-  private off: () => void;
   private watch: IntersectionObserver;
   private sized: ResizeObserver;
 
@@ -84,7 +72,6 @@ export class DuneShow {
     this.sand = Sand.on(sheets.sand);
     sheets.sand.addEventListener("webglcontextlost", this.onLost);
     sheets.sand.addEventListener("webglcontextrestored", this.onRestored);
-    this.off = onHour(this.redo);
     this.watch = new IntersectionObserver((entries) => {
       this.seen = entries[entries.length - 1].isIntersecting;
       this.run();
@@ -94,7 +81,7 @@ export class DuneShow {
       const { clientWidth: W, clientHeight: H } = sheets.ink;
       if (!W || (W === this.eye.W && H === this.eye.H)) return;
       const view = heroView(W, H);
-      [this.eye, this.edge, this.arc] = [view.eye, view.edge, view.arc];
+      [this.eye, this.edge] = [view.eye, view.edge];
       this.words = new Words(view.words, this.eye, family);
       this.redo();
     });
@@ -104,7 +91,6 @@ export class DuneShow {
 
   leave() {
     this.left = true;
-    this.off();
     this.watch.disconnect();
     this.sized.disconnect();
     document.removeEventListener("visibilitychange", this.run);
@@ -121,7 +107,6 @@ export class DuneShow {
   /** Sends the wind now. */
   blow = () => {
     if (!this.sand || this.from !== null) return;
-    this.past = [[fieldAt(blown), 0.5] as [Field, number], ...this.past.map(([f, a]): [Field, number] => [f, a * 0.4])].slice(0, 2);
     if (this.calm) {
       blown += 1;
       return this.redo();
@@ -145,7 +130,7 @@ export class DuneShow {
     this.redo();
   };
 
-  /** The hour or the size has changed: everything is drawn again with the next frame. */
+  /** Everything is drawn again with the next frame. */
   private redo = () => {
     this.stale = true;
     this.run();
@@ -179,7 +164,7 @@ export class DuneShow {
       }
     } else {
       this.usual = lerp(this.usual, dt, 0.08);
-      if (moves && currentMoment().settled && (this.rest -= dt) < 0) this.blow();
+      if (moves && (this.rest -= dt) < 0) this.blow();
     }
 
     const due = blowing && (this.from === null || ++this.turn % this.every === 0);
@@ -202,8 +187,6 @@ export class DuneShow {
   }
 
   private draw() {
-    const { hour } = currentMoment();
-    this.drawSky(hour);
     if (this.sand) {
       this.sand.lay(
         {
@@ -212,7 +195,6 @@ export class DuneShow {
           edge: this.edge,
           words: this.words!,
           drift: blown * DRIFT,
-          hour,
           gust: (this.gust - BREEZE) / (1 - BREEZE),
           clock: this.clock,
         },
@@ -220,61 +202,11 @@ export class DuneShow {
       );
       this.sand.show(this.gust, this.clock);
     } else showPicture(this.sheets.sand, "dunes");
-    this.drawInk();
-  }
-
-  private skyHour = "";
-  private drawSky(hour: number) {
-    const key = `${hour} ${this.eye.W} ${this.eye.H}`;
-    if (this.skyHour === key) return;
-    this.skyHour = key;
-    this.sun = drawHeavens(open2d(this.sheets.sky), this.eye.W, this.arc, hour);
-  }
-
-  private drawInk() {
-    const { hour } = currentMoment();
-    const c = open2d(this.sheets.ink);
-    const ink = css(sandColours(hour).ink);
-    if (this.sand) this.drawPast(c, ink);
-    this.words!.draw(c, ink, screenScale(), blown * DRIFT, isDim(hour));
-  }
-
-  /** A dotted line where the great crests stood before the wind. */
-  private drawPast(c: Ctx, ink: string) {
-    const { eye } = this;
-    c.save();
-    c.setLineDash([1.2, 3.2]);
-    c.lineWidth = 1.1;
-    c.strokeStyle = ink;
-    this.past.forEach(([field, clear], k) => {
-      c.globalAlpha = clear * (k === 0 && this.from !== null ? smooth(0, 0.25, this.gone) : 1);
-      for (let i = 0; i < 3; i++) {
-        if (field[i * SIZE + 4] < 14) continue;
-        const half = field[i * SIZE + 5] * 0.86;
-        let on = false;
-        c.beginPath();
-        for (let v = -half; v <= half; v += 2) {
-          const spot = crest(field, i, v);
-          const [x, y] = project(eye, spot);
-          if (x < 30 || x > eye.W - 30 || !inSight(field, eye, spot)) on = false;
-          else {
-            if (on) c.lineTo(x, y);
-            else c.moveTo(x, y);
-            on = true;
-          }
-        }
-        c.stroke();
-      }
-    });
-    c.restore();
+    this.words!.draw(open2d(this.sheets.ink), INK, screenScale(), blown * DRIFT);
   }
 
   private report() {
-    const { hour, live } = currentMoment();
     this.tell({
-      hour,
-      live,
-      sun: this.sun,
       words: this.words!.links(blown * DRIFT),
       metres: this.sand ? Math.round(blown * METRES) : null,
       calm: this.calm,

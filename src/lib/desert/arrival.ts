@@ -1,11 +1,9 @@
 // The end of the walk: they come across the last dunes as far as the word standing there, and stay.
-import { onHour } from "./clock";
-import { calm, companion, PATIENCE, settle, shadowOf } from "./companion";
+import { calm, companion, PATIENCE, settle, SHADOW } from "./companion";
 import { base, height } from "./dunes";
+import { css, LIGHT } from "./light";
 import { clamp } from "./math";
-import { css } from "./pastel";
 import { isHere, join, part, spanOf, visit, type Guest } from "./presence";
-import { lightNow } from "./sheet";
 import { open2d } from "./stills";
 import { closeView, PHONE } from "./views";
 import { EASY, follow, STRIDE } from "./way";
@@ -17,7 +15,6 @@ const NEAR = 1.2;
 
 export class Arrival {
   private guest: Guest;
-  private light = lightNow();
   private x = 0;
   private speed = 0;
   /** How far they have walked, in px, and how long they have stood, in seconds. */
@@ -31,16 +28,11 @@ export class Arrival {
   private seen = false;
   private size = "";
   private view!: ReturnType<typeof closeView>;
-  private off: () => void;
   private watch: IntersectionObserver;
   private sized: ResizeObserver;
 
   constructor(private sheet: HTMLCanvasElement) {
     this.guest = join("close", spanOf(sheet));
-    this.off = onHour(() => {
-      this.light = lightNow();
-      this.run();
-    });
     this.watch = new IntersectionObserver((entries) => {
       this.seen = entries[entries.length - 1].isIntersecting;
       this.run();
@@ -52,7 +44,6 @@ export class Arrival {
   }
 
   leave() {
-    this.off();
     this.watch.disconnect();
     this.sized.disconnect();
     document.removeEventListener("visibilitychange", this.run);
@@ -87,7 +78,7 @@ export class Arrival {
 
   /** Beside the word, and far enough from it for the shadow to lie on the sand. */
   private goal() {
-    const { turn, long } = shadowOf(this.light);
+    const { turn, long } = SHADOW;
     const { eye, words } = this.view;
     return words[0].sx - (eye.W < PHONE ? 16 : 22) - Math.max(0, Math.cos(turn)) * long * NEAR;
   }
@@ -124,7 +115,7 @@ export class Arrival {
     const c = open2d(this.sheet);
     const { shown } = this.guest;
     if (!shown || !this.on) return;
-    c.fillStyle = css(this.light.sand.deep);
+    c.fillStyle = css(LIGHT.sand.deep);
     for (const { x, k, at } of this.prints) {
       c.globalAlpha = shown * 0.6 * clamp(1 - (time - at) / FADED);
       c.beginPath();
@@ -134,6 +125,6 @@ export class Arrival {
     c.translate(this.x, this.ground(this.x));
     c.scale(NEAR, NEAR);
     const moving = clamp(Math.abs(this.speed) / EASY);
-    companion(c, this.light, { steps: this.gone / STRIDE, moving, rest: this.rest, shown, onSand: true });
+    companion(c, { steps: this.gone / STRIDE, moving, rest: this.rest, shown });
   }
 }

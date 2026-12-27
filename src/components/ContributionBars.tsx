@@ -99,7 +99,7 @@ function Heatmap({
     <div onMouseLeave={() => onHover(null)}>
       <div className="mb-1.5 grid gap-[3px]" style={columns} aria-hidden>
         {months.map((m, i) => (
-          <span key={i} className="h-4 overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400 dark:text-neutral-600">
+          <span key={i} className="h-4 overflow-visible whitespace-nowrap text-[11px] leading-4 text-neutral-400">
             {m}
           </span>
         ))}
@@ -130,7 +130,7 @@ function Heatmap({
 
 function Legend() {
   return (
-    <div className="flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-600" aria-hidden>
+    <div className="flex items-center gap-1 text-[11px] text-neutral-400" aria-hidden>
       Less
       {([0, 1, 2, 3, 4] as const).map((l) => (
         <span key={l} className="size-2.5 rounded-[2px]" style={cellColor(l)} />
@@ -187,8 +187,8 @@ export function ContributionBars({ days, username }: { days: Day[] | null; usern
               aria-pressed={range === r.value}
               className={`cursor-pointer rounded-md px-1.5 py-0.5 tabular-nums transition-colors duration-150 ${
                 range === r.value
-                  ? "bg-neutral-100 font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                  : "text-neutral-400 hover:text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400"
+                  ? "bg-neutral-100 font-medium text-neutral-700"
+                  : "text-neutral-400 hover:text-neutral-600"
               }`}
             >
               {r.label}
@@ -197,8 +197,8 @@ export function ContributionBars({ days, username }: { days: Day[] | null; usern
         </div>
 
         {hover ? (
-          <span key={hover.date} className="blur-in truncate tabular-nums text-neutral-400 dark:text-neutral-600">
-            <span className="text-neutral-600 dark:text-neutral-400">
+          <span key={hover.date} className="blur-in truncate tabular-nums text-neutral-400">
+            <span className="text-neutral-600">
               {fmt(hover.date, { month: "short", day: "numeric" })}
             </span>{" "}
             · {plural(hover.count)}
@@ -209,7 +209,7 @@ export function ContributionBars({ days, username }: { days: Day[] | null; usern
             href={`https://github.com/${username}`}
             target="_blank"
             rel="noreferrer"
-            className="blur-in truncate tabular-nums text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400"
+            className="blur-in truncate tabular-nums text-neutral-400 transition-colors hover:text-neutral-600"
           >
             {summary}
           </a>

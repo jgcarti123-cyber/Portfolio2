@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { changes, fall } from "../src/lib/desert/falling.ts";
 
-test("a coin falls down only until it lands, then bounces once and rests in its hole", () => {
+test("a coin falls down only until it lands, then hardly bounces, and rests in its hole", () => {
   for (const distance of [1.2, 3, 6.1]) {
     let gone = 0;
     let bounce = 0;
@@ -16,7 +16,7 @@ test("a coin falls down only until it lands, then bounces once and rests in its 
       if (f.done) break;
     }
     assert.equal(fall(distance, t).gone, distance);
-    assert.ok(bounce > 0 && bounce < distance * 0.1, `a small bounce, not ${bounce}`);
+    assert.ok(bounce > 0 && bounce < 0.04, `too small a bounce to be seen leaving its hole, not ${bounce}`);
     assert.ok(t < 0.75, `at rest in good time, not ${t}`);
   }
   assert.deepEqual(fall(4, -0.2), { gone: 0, landed: false, done: false });

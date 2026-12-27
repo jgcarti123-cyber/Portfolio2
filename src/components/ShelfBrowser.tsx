@@ -69,7 +69,7 @@ function Favicon({ href, size, className = "" }: { href: string; size: number; c
   if (failed) {
     return (
       <span
-        className={`flex items-center justify-center rounded-md bg-neutral-200 text-[10px] font-semibold uppercase text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400 ${className}`}
+        className={`flex items-center justify-center rounded-md bg-neutral-200 text-[10px] font-semibold uppercase text-neutral-500 ${className}`}
         style={{ width: size, height: size }}
       >
         {h[0]}
@@ -98,7 +98,7 @@ const isGeneric = (href: string) => GENERIC_HOSTS.some((h) => host(href).endsWit
 function Monogram({ name, size, className = "" }: { name: string; size: number; className?: string }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center bg-neutral-200 font-semibold uppercase text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400 ${className}`}
+      className={`flex shrink-0 items-center justify-center bg-neutral-200 font-semibold uppercase text-neutral-500 ${className}`}
       style={{ width: size, height: size, fontSize: size * 0.45 }}
     >
       {name.trim()[0]}
@@ -132,7 +132,7 @@ function GridCard({ link }: { link: ShelfLink }) {
     >
       <span
         data-pulse
-        className="relative flex aspect-[19/10] items-center justify-center overflow-hidden rounded-xl bg-neutral-50 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] transition-all duration-200 group-hover:bg-neutral-100 group-focus-visible:ring-2 group-focus-visible:ring-neutral-300 group-active:scale-[0.98] dark:bg-neutral-900 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06)] dark:group-hover:bg-neutral-800"
+        className="relative flex aspect-[19/10] items-center justify-center overflow-hidden rounded-xl bg-neutral-50 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] transition-all duration-200 group-hover:bg-neutral-100 group-focus-visible:ring-2 group-focus-visible:ring-neutral-300 group-active:scale-[0.98]"
       >
         {link.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -147,7 +147,7 @@ function GridCard({ link }: { link: ShelfLink }) {
             src={link.avatar}
             alt=""
             loading="lazy"
-            className={`size-16 object-cover shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover:scale-110 dark:ring-white/10 ${
+            className={`size-16 object-cover shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover:scale-110 ${
               link.square ? "rounded-xl" : "rounded-full"
             }`}
           />
@@ -182,14 +182,14 @@ function ListRow({ link }: { link: ShelfLink }) {
       href={link.href}
       target="_blank"
       rel="noreferrer"
-      className="group -mx-3 flex items-center gap-3 rounded-lg px-3 py-2 outline-none transition-all duration-150 hover:bg-neutral-100 focus-visible:bg-neutral-100 active:scale-[0.99] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900"
+      className="group -mx-3 flex items-center gap-3 rounded-lg px-3 py-2 outline-none transition-all duration-150 hover:bg-neutral-100 focus-visible:bg-neutral-100 active:scale-[0.99]"
     >
       <LinkIcon link={link} />
       <span className="min-w-0 flex-1 truncate text-sm">
         <span className="font-medium text-foreground">{link.name}</span>
-        <span className="text-neutral-400 dark:text-neutral-600"> · {link.description}</span>
+        <span className="text-neutral-400"> · {link.description}</span>
       </span>
-      <span className="hidden shrink-0 text-xs text-neutral-400 sm:block dark:text-neutral-600">{host(link.href)}</span>
+      <span className="hidden shrink-0 text-xs text-neutral-400 sm:block">{host(link.href)}</span>
     </a>
   );
 }
@@ -304,8 +304,8 @@ export function ShelfBrowser({ lists }: { lists: ShelfList[] }) {
             aria-label={v === "grid" ? "Grid view" : "List view"}
             className={`flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors ${
               view === v
-                ? "text-neutral-800 dark:text-neutral-200"
-                : "text-neutral-300 hover:text-neutral-500 dark:text-neutral-700 dark:hover:text-neutral-500"
+                ? "text-neutral-800"
+                : "text-neutral-300 hover:text-neutral-500"
             }`}
           >
             <I size={16} weight={view === v ? "fill" : "bold"} />
@@ -328,20 +328,20 @@ export function ShelfBrowser({ lists }: { lists: ShelfList[] }) {
             data-picker-bar
             onClick={() => setPickerOpen((o) => !o)}
             aria-expanded={pickerOpen}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm outline-none transition-transform active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-neutral-300 dark:bg-neutral-900"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm outline-none transition-transform active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-neutral-300"
           >
             {(() => {
               const I = icons[current.icon];
-              return <I size={16} weight="fill" className="text-neutral-700 dark:text-neutral-300" />;
+              return <I size={16} weight="fill" className="text-neutral-700" />;
             })()}
             <span className="flex-1 truncate font-medium">
               {current.group ? `${current.group} · ${current.label}` : current.label}
             </span>
-            <span className="text-xs tabular-nums text-neutral-400 dark:text-neutral-600">{current.links.length}</span>
+            <span className="text-xs tabular-nums text-neutral-400">{current.links.length}</span>
             <CaretDown
               size={12}
               weight="bold"
-              className={`text-neutral-400 transition-transform duration-200 dark:text-neutral-600 ${pickerOpen ? "rotate-180" : ""}`}
+              className={`text-neutral-400 transition-transform duration-200 ${pickerOpen ? "rotate-180" : ""}`}
             />
           </button>
           <div
@@ -366,8 +366,8 @@ export function ShelfBrowser({ lists }: { lists: ShelfList[] }) {
                       aria-pressed={on}
                       className={`flex min-h-[72px] cursor-pointer flex-col justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] leading-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-neutral-300 ${
                         on
-                          ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
-                          : "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                          ? "bg-neutral-900 text-white"
+                          : "bg-neutral-100 text-neutral-700"
                       }`}
                     >
                       <span className="flex items-center justify-between">

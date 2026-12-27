@@ -14,13 +14,19 @@ const fract = (v: number) => v - Math.floor(v);
  * +x (turned by `turn` degrees); the long side faces it and the steep side falls away behind the crest.
  */
 export type Dune = [
-  x: number, z: number, turn: number, height: number,
+  x: number,
+  z: number,
+  turn: number,
+  height: number,
   /** Half the length of the crest. */
   half: number,
   /** How far each side reaches from the crest. */
-  windward: number, lee: number,
+  windward: number,
+  lee: number,
   /** How far the crest swings from side to side, how often, and where it starts. */
-  bend: number, pace: number, phase: number,
+  bend: number,
+  pace: number,
+  phase: number,
   /** Pulls both ends downwind, into a crescent. */
   horns: number,
 ];
@@ -93,6 +99,17 @@ export const LANDS: Dune[][] = [
   ],
 ];
 
+/** How high the reader's eye is above the sand. */
+export const EYE = 14;
+/** How far above the horizon the tallest crest stands at the top of the page, as a part of the focal length. */
+export const REACH = 0.084;
+/** The landscapes as they are at the top of the page, each made taller or lower so that they all reach the same line. */
+const LEVEL: Dune[][] = LANDS.map((land) => {
+  const seen = land.filter(([x, z]) => Math.abs(x) / z < 0.55);
+  const by = Math.min(...seen.map(([, z, , tall]) => (REACH * z + EYE) / tall));
+  return land.map((d) => d.map((v, i) => (i === 3 ? v * by : v)) as Dune);
+});
+
 const FLAT: Dune = [0, 200, 0, 0, 50, 50, 50, 0, 0, 0, 0];
 
 function put(field: Field, i: number, [x, z, turn, ...rest]: number[]) {
@@ -116,9 +133,9 @@ const LATE = 0.32;
  * ever travel downwind: one that would have to go back sinks into the sand, and another rises in its place.
  */
 export function fieldAt(t: number): Field {
-  const n = LANDS.length;
+  const n = LEVEL.length;
   const k = Math.floor(t);
-  const [from, to] = [LANDS[k % n], LANDS[(k + 1) % n]];
+  const [from, to] = [LEVEL[k % n], LEVEL[(k + 1) % n]];
   const field = new Float32Array(MOST * SIZE);
   for (let i = 0; i < MOST; i++) {
     const a = from[i] ?? FLAT;
@@ -148,13 +165,6 @@ const taper = (q: number) => Math.pow(Math.max(0, 1 - q * q), 1.75);
 const swing = (f: Field, o: number, v: number) => f[o + 8] * Math.sin(f[o + 9] * v + f[o + 10]) + f[o + 11] * v * v;
 
 export type Spot = [x: number, y: number, z: number];
-
-/** A point on the crest of dune i, v along from its middle. */
-export function crest(f: Field, i: number, v: number): Spot {
-  const o = i * SIZE;
-  const s = swing(f, o, v);
-  return [f[o] + s * f[o + 2] - v * f[o + 3], f[o + 4] * taper(v / f[o + 5]), f[o + 1] + s * f[o + 3] + v * f[o + 2]];
-}
 
 /** The height of the dunes at a place, without the ground's own unevenness. The same sum as dune() in shaders.ts. */
 export function height(f: Field, x: number, z: number) {
@@ -216,9 +226,3 @@ export const project = (e: Eye, [x, y, z]: Spot): [number, number] => [
   e.W / 2 + (e.F * x) / z,
   e.horizon + (e.F * (e.up - y)) / z,
 ];
-
-/** Whether nothing stands between the eye and a spot. */
-export function inSight(f: Field, e: Eye, [x, y, z]: Spot) {
-  for (let q = 0.4; q < 0.985; q += 0.02) if (height(f, x * q, z * q) > lerp(e.up, y + 0.8, q)) return false;
-  return true;
-}

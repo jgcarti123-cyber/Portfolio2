@@ -1,15 +1,11 @@
 // The small drawings down the page: things in pencil, sand in pastel. Each draws into a sheet that already has the
 // canvas's size and pixel ratio applied.
-import type { Palette, Sky } from "./hours";
+import type { Light, Rgb } from "./light";
 import { clamp, noise } from "./math";
-import type { Rgb, SandColours } from "./pastel";
 import { pen, type Ctx } from "./pencil";
 import { mix, rub, sandAt, step, tooth as paper } from "./rubbed";
 
-/** The colours of the hour, and where its light comes from. */
-export type Light = { pal: Palette; sky: Sky; sand: SandColours };
 export type Sheet = Light & { c: Ctx; W: number; H: number };
-type Point = [number, number];
 
 export type Peak = { x: number; y: number };
 
@@ -17,7 +13,7 @@ export type Peak = { x: number; y: number };
  * The GitHub year: every week is a dune, as tall as the work in it, the small ones in front of the tall. Returns where
  * each week's crest is.
  */
-export function year({ c, W, H, pal, sky, sand }: Sheet, weeks: number[], margin: number): Peak[] {
+export function year({ c, W, H, sun, sand }: Sheet, weeks: number[], margin: number): Peak[] {
   const scale = c.getTransform().a;
   const base = H - 24;
   const max = Math.max(1, ...weeks);
@@ -28,7 +24,7 @@ export function year({ c, W, H, pal, sky, sand }: Sheet, weeks: number[], margin
     return { x: margin + gap * (i + 0.55), h, l: gap * 2 + h * 1.9, r: gap * 0.8 + h * 1.25 };
   });
   const behind = peaks.filter((p) => p.h).sort((a, b) => b.h - a.h);
-  const lightLeft = sky.L[0] < 0;
+  const lightLeft = sun[0] < 0;
 
   // Every column of the drawing: the dunes that stand in it, the furthest first.
   const w = Math.round(W * scale);
@@ -55,8 +51,7 @@ export function year({ c, W, H, pal, sky, sand }: Sheet, weeks: number[], margin
       if (y < top) continue;
       edge = clamp((y - top) * scale + 0.4 + g);
       const t = (y - top) / Math.max(22, tall * 0.8);
-      // The night's shadows are kept lighter than the paper.
-      colour = sandAt(sand, lit, lit ? t : t + (pal.chalk ? 0.5 : 0.1), g);
+      colour = sandAt(sand, lit, lit ? t : t + 0.1, g);
       break;
     }
     if (y > floor || !colour) {
@@ -71,38 +66,10 @@ export function year({ c, W, H, pal, sky, sand }: Sheet, weeks: number[], margin
   return peaks.map(({ x, h }) => ({ x, y: base - h }));
 }
 
-/** The light-pull: a cord and a bulb that glows at night. `pull` is how far down it is held. */
-export function cord({ c, W, pal }: Sheet, length: number, pull: number) {
-  const x = W / 2;
-  const y = length + pull;
-  c.strokeStyle = pal.ink;
-  pen(c, [[x, -4], [x + 0.6, y]], { width: 1.2, seed: 4, wobble: 0.5 });
-  const bulb: Point[] = [
-    [x - 2.6, y],
-    [x - 3, y + 5],
-    [x - 7.4, y + 13],
-    [x - 6, y + 21],
-    [x, y + 24.5],
-    [x + 6, y + 21],
-    [x + 7.4, y + 13],
-    [x + 3, y + 5],
-    [x + 2.6, y],
-    [x - 2.6, y],
-  ];
-  if (pal.chalk) {
-    c.fillStyle = pal.accent;
-    c.globalAlpha = 0.9;
-    c.beginPath();
-    bulb.forEach((b) => c.lineTo(...b));
-    c.fill();
-  }
-  pen(c, bulb, { width: 1.2, seed: 9, wobble: 0.5 });
-}
-
 /** A pencil underline for links. */
-export function underline({ c, W, pal }: Sheet) {
+export function underline({ c, W, ink }: Sheet) {
   const seed = W * 0.37;
-  c.strokeStyle = pal.ink;
+  c.strokeStyle = ink;
   pen(c, [[1, 3], [W * 0.5, 2.4], [W - 2, 3.2]], { width: 1.1, seed, wobble: 0.7 });
   pen(c, [[W * 0.16, 5.6], [W * 0.92, 5.2]], { width: 0.8, seed: seed + 4, alpha: 0.6, wobble: 0.6, twice: false });
 }

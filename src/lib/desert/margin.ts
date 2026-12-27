@@ -1,14 +1,12 @@
 // The way from one place to the next runs down the margin as faint footsteps. Someone walks it beside whatever is being
 // read: on as the page is scrolled down, back as it is scrolled up, never faster than a walk. When the reader gets too
 // far ahead they turn up again at the edge of the window.
-import { onHour } from "./clock";
 import { calm, companion, PATIENCE, settle } from "./companion";
+import { LIGHT } from "./light";
 import { clamp } from "./math";
-import { css } from "./pastel";
 import type { Ctx } from "./pencil";
 import { lieOf } from "./places";
 import { attention, isHere, join, part, visit, type Guest } from "./presence";
-import { lightNow } from "./sheet";
 import { open2d } from "./stills";
 import { PHONE } from "./views";
 import { EASY, ENTRIES, EXITS, follow, onSheet, STRIDE, trail, type PlaceName, type Spot } from "./way";
@@ -43,21 +41,18 @@ export class MarginWalk {
   private scrolled = 0;
   private frame = 0;
   private last = 0;
-  private off: () => void;
 
   constructor(
     /** The steps, over the whole section, and a small sheet that goes where the walker goes. */
     private steps: HTMLCanvasElement,
     private life: HTMLCanvasElement,
   ) {
-    this.off = onHour(this.run);
     this.scrolled = window.scrollY;
     window.addEventListener("scroll", this.onScroll, { passive: true });
     document.addEventListener("visibilitychange", this.run);
   }
 
   leave() {
-    this.off();
     window.removeEventListener("scroll", this.onScroll);
     document.removeEventListener("visibilitychange", this.run);
     cancelAnimationFrame(this.frame);
@@ -123,7 +118,7 @@ export class MarginWalk {
     if (this.on) this.at = clamp(this.at, this.on.from, this.on.to);
 
     const c = open2d(cv);
-    c.fillStyle = css(lightNow().sand.ink);
+    c.fillStyle = LIGHT.ink;
     for (const run of this.runs) for (let k = 0; k * STRIDE < run.way.length; k++) this.step(c, run, k);
     this.run();
   }
@@ -204,7 +199,7 @@ export class MarginWalk {
     if (after !== before && !run.trodden.has(k) && this.veil > 0.5) {
       run.trodden.add(k);
       const c = this.steps.getContext("2d")!;
-      c.fillStyle = css(lightNow().sand.ink);
+      c.fillStyle = LIGHT.ink;
       this.step(c, run, k);
     }
     this.quiet += dt;
@@ -216,7 +211,7 @@ export class MarginWalk {
     this.life.style.transform = `translate(${bx}px, ${by}px)`;
     const c = open2d(this.life);
     c.translate(x - bx, y - by);
-    companion(c, lightNow(), {
+    companion(c, {
       steps: this.at / STRIDE,
       moving: clamp(Math.abs(this.speed) / EASY),
       rest: this.rest,

@@ -52,7 +52,7 @@ export class CoinShow {
 
   constructor(private match: Match) {}
 
-  /** Starts (again) on a canvas, at its present size and in the light of the hour. */
+  /** Starts (again) on a canvas, at its present size. */
   open(cv: HTMLCanvasElement) {
     this.cv = cv;
     this.sheet = openSheet(cv);
@@ -145,7 +145,7 @@ export class CoinShow {
 
     c.globalAlpha = 1;
     c.clearRect(0, 0, W, H);
-    drawHoles(c, sheet, W, p);
+    drawHoles(c, W, p);
     if (this.old) this.empty(time);
 
     // Coins at rest; once a game is won, the four that won it stand out from the others.
@@ -154,7 +154,7 @@ export class CoinShow {
     board.forEach((v, i) => {
       if (!v || moving.has(i)) return;
       c.globalAlpha = won && !won.includes(i) ? 0.42 : 1;
-      drawCoin(c, sheet, v, ...at(i), p.coin);
+      drawCoin(c, v, ...at(i), p.hole);
     });
     c.globalAlpha = 1;
 
@@ -164,7 +164,7 @@ export class CoinShow {
       if (landed && !k.landed) playTick(k.player === me ? 0.95 : 0.7);
       k.landed = landed;
       const across = ease(clamp(1 + (time - k.began) / SHOWN));
-      drawCoin(c, sheet, k.player, k.from + (x - k.from) * across, p.held + gone * p.gap, p.coin);
+      drawCoin(c, k.player, k.from + (x - k.from) * across, p.held + gone * p.gap, p.hole);
       return !done;
     });
 
@@ -174,12 +174,12 @@ export class CoinShow {
     const aim = turn && canPlay && row >= 0 && !this.dropping(time) ? at(row * COLS + this.column) : null;
     if (aim) {
       c.globalAlpha = 0.28;
-      drawCoin(c, sheet, me, ...aim, p.coin);
+      drawCoin(c, me, ...aim, p.hole);
       c.globalAlpha = 1;
     }
-    drawFace(c, sheet, W, p);
-    if (aim) drawAim(c, sheet, p, ...aim, me);
-    won?.forEach((i) => drawWon(c, sheet, p, ...at(i)));
+    drawFace(c, W, p);
+    if (aim) drawAim(c, p, ...aim, me);
+    won?.forEach((i) => drawWon(c, p, ...at(i)));
     const held = this.hold(time, dt, row);
     return held || this.falling.length > 0 || this.old !== null || (moving.size > 0 && Boolean(winCells));
   }
@@ -202,7 +202,7 @@ export class CoinShow {
     this.x = Math.abs(to - from - step) < 0.3 ? to : from + step;
     const shake = clamp(1 - (time - this.shook) / 320);
     if (canPlay && row < 0) c.globalAlpha = 0.45;
-    drawCoin(c, sheet, turn, this.x + Math.sin(shake * 19) * shake * p.gap * 0.12, p.held, p.coin);
+    drawCoin(c, turn, this.x + Math.sin(shake * 19) * shake * p.gap * 0.12, p.held, p.hole);
     c.globalAlpha = 1;
     return this.x !== to || shake > 0;
   }
@@ -223,7 +223,7 @@ export class CoinShow {
     old.board.forEach((v, i) => {
       const column = i % COLS;
       const { gone } = fall(99, Math.max(0, t / 1000 - column * 0.022));
-      if (v) drawCoin(c, sheet, v, p.x(column), p.y(Math.floor(i / COLS)) + gone * p.gap, p.coin);
+      if (v) drawCoin(c, v, p.x(column), p.y(Math.floor(i / COLS)) + gone * p.gap, p.hole);
     });
     c.restore();
   }

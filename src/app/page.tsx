@@ -1,7 +1,6 @@
 import { Connect4 } from "@/components/Connect4";
 import { getHistory } from "@/components/Contributions";
 import { CloseScene } from "@/components/desert/Close";
-import { Desert } from "@/components/desert/Desert";
 import { EmailLink } from "@/components/desert/EmailLink";
 import { Hero } from "@/components/desert/Hero";
 import { PencilLink } from "@/components/desert/PencilLink";
@@ -33,8 +32,8 @@ const [, github, linkedin, x] = connect;
 const [job, degree] = experience;
 
 /**
- * The home page is one sheet of paper: a desert drawn in pastel that follows the real time in Kochi, with the pages
- * standing in the sand, small drawings beside the work, and the dunes again at the end.
+ * The home page is one sheet of paper: a desert drawn in pastel, with the pages standing in the sand,
+ * small drawings beside the work, and the dunes again at the end.
  */
 export default async function Home() {
   const project = (slug: string) => featured.find((p) => p.slug === slug)!;
@@ -42,7 +41,7 @@ export default async function Home() {
   const year = history && toWeekYear(history);
 
   return (
-    <Desert>
+    <div className="desert">
       <Top />
       <main>
         <Hero />
@@ -103,6 +102,6 @@ export default async function Home() {
           </footer>
         </section>
       </main>
-    </Desert>
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useC4Status } from "@/lib/c4-status";
 import { useHydrated } from "@/lib/hooks";
-import { hitBulb, kochiTime, lines, once, onMascot, pick, readTime, type Ask, type Tone } from "@/lib/mascot";
+import { kochiTime, lines, once, onMascot, pick, readTime, type Ask, type Tone } from "@/lib/mascot";
 import { createDirector } from "@/lib/mascot-director";
 import { createShatter } from "@/lib/mascot-shatter";
 import { BALL, drawFrame, FRAMES, type FrameName } from "@/lib/mascot-sprites";
@@ -115,7 +115,7 @@ function Player() {
     ballCanvas.width = ballCanvas.height = BALL_BOX * S * dpr;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // The popover API puts J in the top layer, above the theme flicker and (re-shown) above a project sheet.
+    // The popover API puts J in the top layer, above the page and (re-shown) above a project sheet.
     try {
       el.showPopover();
     } catch {}
@@ -244,8 +244,6 @@ function Player() {
     let night = kochiTime()[0] < NIGHT_UNTIL;
     let blinkAt = 0;
     let pokes: number[] = [];
-    let cordPulls: number[] = [];
-    let bulbCooldown = 0;
 
     const standing = () => p.on !== undefined;
     const standOn = (s: Surface, x: number) => {
@@ -852,18 +850,6 @@ function Player() {
             }
           }
         }
-        // Kicked into the pull cord's bulb: the lights flip.
-        const bulb = document.querySelector("button[aria-label*='lights']");
-        if (bulb && performance.now() > bulbCooldown) {
-          const r = bulb.getBoundingClientRect();
-          if (b.x > r.left - 6 && b.x < r.right + 6 && b.y > r.top - 4 && b.y < r.bottom + 10) {
-            bulbCooldown = performance.now() + 3000;
-            hitBulb();
-            b.vx = -b.vx * 0.6;
-            b.vy = Math.abs(b.vy) * 0.3;
-            say(lines.bulb, 2000, "snap");
-          }
-        }
         // A fast ball that meets some text breaks it.
         if (!reduce && !dialog && b.y > 20 && Math.hypot(b.vx, b.vy) > 3.2) {
           ballEl.style.pointerEvents = "none"; // or the ball itself is what the hit test finds
@@ -890,16 +876,15 @@ function Player() {
       canvas.style.rotate = p.mode === "roll" ? `${p.dir * p.rot * 90}deg` : "";
       ballEl.style.transform = `translate3d(${(b.x - 11).toFixed(1)}px, ${(b.y - 22 + S).toFixed(1)}px, 0)`;
 
-      const dark = document.documentElement.classList.contains("dark");
-      const key = `${pose}${p.dir}${dark}`;
+      const key = `${pose}${p.dir}`;
       if (key !== drawn) {
         drawn = key;
-        drawFrame(ctx, FRAMES[pose], { size: BOX, scale: S * dpr, flip: p.dir < 0, dark });
+        drawFrame(ctx, FRAMES[pose], { size: BOX, scale: S * dpr, flip: p.dir < 0 });
       }
       const ballFrame = Math.floor(b.spin / 7) % 2;
       if (ballFrame !== drawnBall || key !== drawn) {
         drawnBall = ballFrame;
-        drawFrame(bctx, BALL[ballFrame], { size: BALL_BOX, scale: S * dpr, flip: false, dark });
+        drawFrame(bctx, BALL[ballFrame], { size: BALL_BOX, scale: S * dpr, flip: false });
       }
 
       const nextBelow = p.y < 110;
@@ -959,18 +944,7 @@ function Player() {
       if (p.mode === "gone" || p.mode === "enter") return;
       if (p.mode === "sleep") wake();
       const free = ["idle", "walk", "juggle", "pose"].includes(p.mode) && standing();
-      if (e.type === "cord") {
-        const now = performance.now();
-        cordPulls = [...cordPulls.filter((t) => now - t < 5000), now];
-        if (cordPulls.length >= 3) say(pick(lines.cordSpam), 2400, "jolt");
-        else if (e.dark) {
-          say(pick(lines.dark), 2200, "snap");
-          flash("!");
-        } else {
-          say(pick(lines.light), 1800, "snap");
-          if (free) celebrate("handsOnHead", 50);
-        }
-      } else if (e.type === "project") {
+      if (e.type === "project") {
         director.projectOpened();
         say(lines.project[e.slug] ?? lines.projectOther, 3000, "snap");
         later(raise, 120);

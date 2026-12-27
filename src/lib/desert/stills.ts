@@ -1,10 +1,8 @@
-// The drawings further down the page, which only change with the hour. They share one painter, off the page, and keep
-// a copy of what it makes.
-import { currentMoment } from "./clock";
-import { palette } from "./hours";
+// The drawings further down the page, which stand still. They share one painter, off the page, and keep a copy of
+// what it makes.
 import { Sand, type View } from "./sand";
 
-/** Pictures of the desert for browsers that can't draw it, by day and by night (public/desert/still-*.webp). */
+/** Pictures of the desert for browsers that can't draw it (public/desert/still-*.webp). */
 export type Still = "dunes" | "dial" | "oasis" | "market" | "close";
 
 let painter: Sand | null | undefined;
@@ -25,10 +23,10 @@ export function open2d(cv: HTMLCanvasElement) {
   return c;
 }
 
-/** The ready-made picture for the light the page is in, once it is there. */
+/** A ready-made picture, once it is there. */
 export async function pictureOf(name: Still) {
   const img = new Image();
-  img.src = `/desert/still-${name}-${palette(currentMoment().hour).chalk ? "night" : "day"}.webp`;
+  img.src = `/desert/still-${name}.webp`;
   try {
     await img.decode();
     return img;
@@ -48,12 +46,12 @@ export async function showPicture(cv: HTMLCanvasElement, name: Still) {
 }
 
 /** Draws a piece of desert into an ordinary canvas. Returns the canvas to draw on, over the sand. */
-export async function paintStill(cv: HTMLCanvasElement, name: Still, view: Omit<View, "hour">) {
+export async function paintStill(cv: HTMLCanvasElement, name: Still, view: View) {
   if (painter?.lost) painter = undefined;
   if (painter === undefined) painter = Sand.on(document.createElement("canvas"));
   if (!painter) await showPicture(cv, name);
   else {
-    painter.lay({ ...view, hour: currentMoment().hour }, screenScale());
+    painter.lay(view, screenScale());
     painter.show(0.1, 3.3);
     open2d(cv).drawImage(painter.canvas, 0, 0, cv.clientWidth, cv.clientHeight);
   }

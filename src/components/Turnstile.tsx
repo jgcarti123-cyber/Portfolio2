@@ -43,7 +43,7 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
         widget = window.turnstile.render(box.current, {
           sitekey: siteKey,
           appearance: "interaction-only",
-          theme: "auto",
+          theme: "light",
           callback: (t: string) => report.current(t),
           "expired-callback": () => report.current(null),
           "error-callback": () => report.current(null),

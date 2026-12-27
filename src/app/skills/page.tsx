@@ -14,19 +14,19 @@ function SkillRow({ skill, style }: { skill: Skill; style: React.CSSProperties }
     <a
       href={skill.href}
       {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="fade-in group -mx-3 flex gap-3 rounded-lg px-3 py-2 outline-none transition-all duration-150 hover:bg-neutral-100 focus-visible:bg-neutral-100 active:scale-[0.98] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900"
+      className="fade-in group -mx-3 flex gap-3 rounded-lg px-3 py-2 outline-none transition-all duration-150 hover:bg-neutral-100 focus-visible:bg-neutral-100 active:scale-[0.98]"
       style={style}
     >
       <FileText
         size={16}
         weight="bold"
-        className="mt-0.5 shrink-0 text-neutral-400 transition-colors group-hover:text-neutral-700 dark:text-neutral-600 dark:group-hover:text-neutral-300"
+        className="mt-0.5 shrink-0 text-neutral-400 transition-colors group-hover:text-neutral-700"
       />
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium leading-5 text-foreground">
           {skill.name.startsWith("/") || skill.name.includes(".") ? skill.name : `/${skill.name}`}
         </span>
-        <span className="block text-sm leading-5 text-neutral-500 dark:text-neutral-400">
+        <span className="block text-sm leading-5 text-neutral-500">
           {skill.description}
         </span>
       </span>
@@ -63,7 +63,7 @@ export default function SkillsPage() {
         <div className="flex flex-col desktop:mx-auto desktop:grid desktop:w-fit desktop:grid-cols-[320px_320px] desktop:gap-x-16">
           <div>
             <p
-              className="fade-in mb-10 text-sm leading-5 text-neutral-500 dark:text-neutral-400"
+              className="fade-in mb-10 text-sm leading-5 text-neutral-500"
               style={delay(50)}
             >
               Skills are small instruction packs that teach coding agents how to do one thing well.

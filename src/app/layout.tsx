@@ -1,15 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Host_Grotesk, Inter } from "next/font/google";
-import Script from "next/script";
 import { ClickSound } from "@/components/ClickSound";
 import { EdgeFades } from "@/components/EdgeFades";
 import { GiantHeader } from "@/components/Header";
 import { InnerPages } from "@/components/InnerPages";
 import { Mascot } from "@/components/Mascot";
 import { OwnerHeartbeat } from "@/components/OwnerHeartbeat";
-import { PullCord } from "@/components/PullCord";
 import { profile } from "@/data/site";
-import { themeScript } from "@/lib/desert/hours";
 import "./globals.css";
 
 const inter = Inter({
@@ -47,28 +44,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  themeColor: "#ffffff",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${grotesk.variable} ${mono.variable}`} suppressHydrationWarning>
-      <head>
-        {/* next/script places this in the server HTML only, so React never tries to render a script tag itself. */}
-        <Script id="theme" strategy="beforeInteractive">
-          {themeScript}
-        </Script>
-      </head>
+    <html lang="en" className={`${inter.variable} ${grotesk.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-background text-foreground">
         <ClickSound />
         <OwnerHeartbeat />
         <EdgeFades />
-        <PullCord />
         <div id="site" className="bg-background">
           {/* The home page draws its own top. */}
           <InnerPages>
