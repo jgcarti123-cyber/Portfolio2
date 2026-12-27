@@ -1,28 +1,17 @@
 // Lays the desert down in pastel with the graphics card. The land is drawn once and kept as a picture, so while the
 // dunes stand still only the few grains blowing off them have to be drawn.
-import type { Eye, Field } from "./dunes";
-import { SIZE } from "./dunes";
+import { type Eye, SIZE } from "./dunes";
 import { points, program, QUAD, type Program } from "./gl";
+import type { Scape } from "./lands";
 import { LIGHT } from "./light";
 import { rng } from "./math";
-import {
-  COPY_FRAGMENT,
-  GRAIN_FRAGMENT,
-  GRAIN_VERTEX,
-  HAZE_FRAGMENT,
-  LAND_FRAGMENT,
-  LAND_VERTEX,
-  QUAD_VERTEX,
-} from "./shaders";
+import { COPY_FRAGMENT, GRAIN_FRAGMENT, GRAIN_VERTEX, LAND_FRAGMENT, LAND_VERTEX, QUAD_VERTEX, ROWS } from "./shaders";
 import type { Words } from "./words";
 
-export type View = {
-  field: Field;
+export type View = Scape & {
   eye: Eye;
   /** How far the ground's own swells have drifted. */
   drift?: number;
-  /** Only the sand, with no dust over the horizon: for the drawings further down the page. */
-  bare?: boolean;
   /** How wide the crumbling edge at each side is; 0 lets the drawing run off the sheet. */
   edge: number;
   /** How hard the wind blows sheets of sand over the ground, 0 to 1. */
@@ -31,8 +20,7 @@ export type View = {
   words?: Words;
 };
 
-const COLS = 280;
-const ROWS = 360;
+const COLS = 400;
 const GRAINS = 14000;
 
 export class Sand {
@@ -49,7 +37,6 @@ export class Sand {
   }
 
   private land: Program;
-  private haze: Program;
   private copy: Program;
   private grains: Program;
   private sheet: { vao: WebGLVertexArrayObject; count: number };
@@ -69,7 +56,6 @@ export class Sand {
     private gl: WebGL2RenderingContext,
   ) {
     this.land = program(gl, LAND_VERTEX, LAND_FRAGMENT);
-    this.haze = program(gl, QUAD_VERTEX, HAZE_FRAGMENT);
     this.copy = program(gl, QUAD_VERTEX, COPY_FRAGMENT);
     this.grains = program(gl, GRAIN_VERTEX, GRAIN_FRAGMENT);
 
@@ -138,11 +124,14 @@ export class Sand {
     gl.uniform1f(at("uDrift"), v.drift ?? 0);
     gl.uniform2f(at("uSize"), v.eye.W, v.eye.H);
     gl.uniform3f(at("uEye"), v.eye.F, v.eye.horizon, v.eye.up);
-    gl.uniform3fv(at("uLight"), LIGHT.sun);
+    gl.uniform4f(at("uCut"), v.look.taper, v.look.roll, v.look.hollow, v.look.soft);
+    gl.uniform3f(at("uLie"), v.look.lean, v.look.climb, v.look.high);
+    gl.uniform2f(at("uGlow"), v.look.glow, v.look.haze);
+    gl.uniform1f(at("uLamp"), v.look.lamp);
+    gl.uniform3fv(at("uLight"), v.look.sun);
     gl.uniform3fv(at("uLow"), LIGHT.low);
     gl.uniform1f(at("uScale"), this.scale);
     gl.uniform1f(at("uEdge"), v.edge);
-    gl.uniform1f(at("uBare"), v.bare ? 1 : 0);
     gl.uniform1f(at("uGust"), gust);
     gl.uniform1f(at("uClock"), clock);
     for (const [name, value] of Object.entries(LIGHT.sand))
@@ -168,11 +157,6 @@ export class Sand {
     gl.depthMask(true);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    gl.disable(gl.DEPTH_TEST);
-    this.use(this.haze, v, gust, clock);
-    gl.bindVertexArray(this.quad);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.DEPTH_TEST);
     this.use(this.land, v, gust, clock);

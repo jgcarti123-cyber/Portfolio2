@@ -3,7 +3,7 @@
 import { Sand, type View } from "./sand";
 
 /** Pictures of the desert for browsers that can't draw it (public/desert/still-*.webp). */
-export type Still = "dunes" | "dial" | "oasis" | "market" | "close";
+export type Still = "dunes" | "dunes-phone" | "dial" | "oasis" | "market" | "close";
 
 let painter: Sand | null | undefined;
 

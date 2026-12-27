@@ -30,9 +30,9 @@ export function CloseScene() {
     });
   });
   return (
-    <>
+    <div className="scene">
       <canvas ref={ref} role="img" aria-label="Convene, standing in the sand" />
       <canvas ref={life} aria-hidden />
-    </>
+    </div>
   );
 }

@@ -85,10 +85,10 @@ export class Arrival {
 
   /** The height of the ground at a place on the sheet, a little further off than the word, on the firm sand. */
   private ground(x: number) {
-    const { eye, field } = this.view;
+    const { eye, field, look } = this.view;
     const z = eye.W < PHONE ? 60 : 70;
     const X = ((x - eye.W / 2) * z) / eye.F;
-    return eye.horizon + (eye.F * (eye.up - height(field, X, z) - base(X, z, 0))) / z;
+    return eye.horizon + (eye.F * (eye.up - height(look, field, X, z) - base(X, z, 0))) / z;
   }
 
   private move(dt: number, time: number) {

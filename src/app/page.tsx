@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Connect4 } from "@/components/Connect4";
 import { getHistory } from "@/components/Contributions";
 import { CloseScene } from "@/components/desert/Close";
@@ -13,6 +14,11 @@ import { toWeekYear } from "@/lib/weeks";
 import "./desert.css";
 
 export const revalidate = 3600;
+
+/** A shared link shows only the name, beside the picture. */
+export const metadata: Metadata = {
+  openGraph: { type: "website", siteName: profile.name, title: profile.name },
+};
 
 /** What "Lately:" cycles through under the headline. */
 const LATELY = [

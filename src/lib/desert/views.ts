@@ -1,5 +1,6 @@
 // How each drawing on the home page looks at the desert: from where, and with which words standing in it.
-import { EYE, LANDS, lay, REACH } from "./dunes";
+import { EYE } from "./dunes";
+import { between, CLOSE, fitted } from "./lands";
 import type { View } from "./sand";
 import type { WordSpec } from "./words";
 
@@ -7,9 +8,6 @@ import type { WordSpec } from "./words";
 export const PHONE = 720;
 
 type Seen = Pick<View, "eye" | "edge">;
-
-/** How far the tallest crests stay below the top edge of the drawing, in px. */
-const AIR = 14;
 
 /** Where the ink of each word starts and ends in Host Grotesk, as parts of its size. */
 export const SPAN = {
@@ -45,21 +43,22 @@ export function heroView(W: number, H: number): Seen & { words: WordSpec[] } {
   const third = second + shelf + (last - second - shelf - skills) / 2;
   const left = [margin, second, third, last];
   return {
-    eye: { W, H, F, horizon: Math.round(REACH * F) + AIR, up: EYE },
+    eye: { W, H, F, horizon: H - (phone ? 172 : 178), up: EYE },
     edge: phone ? 0 : 140,
     words: words.map((w, i) => ({ ...w, sx: left[i] - SPAN[w.text][0] * w.px })),
   };
 }
 
 /** The foot of the page. */
-export function closeView(W: number, H: number): Seen & Pick<View, "field" | "bare"> & { words: WordSpec[] } {
+export function closeView(W: number, H: number): Omit<View, "words"> & { words: WordSpec[] } {
   const phone = W < PHONE;
   const px = phone ? 58 : 78;
+  const eye = { W, H, F: phone ? Math.min(740, 300 + W * 0.56) : 740, horizon: H - 160, up: EYE };
+  const land = fitted(CLOSE, eye);
   return {
-    field: lay(LANDS[4]),
-    eye: { W, H, F: phone ? Math.min(740, 300 + W * 0.56) : 740, horizon: 128, up: EYE },
+    ...between(land, land, 0),
+    eye,
     edge: phone ? 0 : 140,
-    bare: true,
     // It ends at the right margin.
     words: [
       {

@@ -1,11 +1,12 @@
 // The desert at the top of the page. It lies still for a few seconds, then the wind comes up and carries the sand
 // off into another landscape. Two sheets lie on top of each other: the sand, and the words in ink.
-import { fieldAt, type Eye } from "./dunes";
+import { EYE, type Eye } from "./dunes";
+import { between, fitted, type Land, wander } from "./lands";
 import { INK } from "./light";
 import { lerp } from "./math";
 import { Sand } from "./sand";
 import { open2d, screenScale, showPicture } from "./stills";
-import { heroView } from "./views";
+import { heroView, PHONE } from "./views";
 import { Words, type WordLink } from "./words";
 
 /** How long the dunes lie still, and how long the wind takes to move them. The first wind comes sooner. */
@@ -21,6 +22,8 @@ const DRIFT = 0.48;
 
 /** How many landscapes' worth of wind there has been since the reader arrived. Kept while they visit other pages. */
 let blown = 0;
+/** The landscapes on the way, which are different for every reader. */
+const way = wander();
 
 export type Shown = {
   /** Where the words are, so the real links can lie on top. */
@@ -35,8 +38,10 @@ type Sheets = Record<"sand" | "ink", HTMLCanvasElement>;
 
 export class DuneShow {
   private sand: Sand | null;
-  private eye: Eye = { W: 0, H: 0, F: 1, horizon: 0, up: 1 };
+  private eye: Eye = { W: 0, H: 0, F: 1, horizon: 0, up: EYE };
   private edge = 0;
+  /** The landscapes, made to fit this sheet. */
+  private lands: Land[] = [];
   private words: Words | null = null;
 
   /** Where the wind started from, while it blows. */
@@ -81,7 +86,7 @@ export class DuneShow {
       const { clientWidth: W, clientHeight: H } = sheets.ink;
       if (!W || (W === this.eye.W && H === this.eye.H)) return;
       const view = heroView(W, H);
-      [this.eye, this.edge] = [view.eye, view.edge];
+      [this.eye, this.edge, this.lands] = [view.eye, view.edge, []];
       this.words = new Words(view.words, this.eye, family);
       this.redo();
     });
@@ -186,11 +191,16 @@ export class DuneShow {
     this.slow = 0;
   }
 
+  private land(k: number) {
+    return (this.lands[k] ??= fitted(way(k), this.eye));
+  }
+
   private draw() {
     if (this.sand) {
+      const k = Math.floor(blown);
       this.sand.lay(
         {
-          field: fieldAt(blown),
+          ...between(this.land(k), this.land(k + 1), blown - k),
           eye: this.eye,
           edge: this.edge,
           words: this.words!,
@@ -201,7 +211,7 @@ export class DuneShow {
         screenScale(),
       );
       this.sand.show(this.gust, this.clock);
-    } else showPicture(this.sheets.sand, "dunes");
+    } else showPicture(this.sheets.sand, this.eye.W < PHONE ? "dunes-phone" : "dunes");
     this.words!.draw(open2d(this.sheets.ink), INK, screenScale(), blown * DRIFT);
   }
 

@@ -41,7 +41,6 @@ export const metadata: Metadata = {
     default: `${profile.name} – Portfolio`,
     template: `%s – ${profile.name}`,
   },
-  description: profile.summary,
   authors: [{ name: profile.name }],
   openGraph: { type: "website", siteName: profile.name },
 };

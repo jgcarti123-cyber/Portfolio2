@@ -1,87 +1,144 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { registerHooks } from "node:module";
-import { base, EYE, fieldAt, height, LANDS, lay, MOST, project, SIZE, type Eye } from "../src/lib/desert/dunes.ts";
+import { test } from "node:test";
+import { base, EYE, height, lay, MOST, project, type Eye } from "../src/lib/desert/dunes.ts";
+import type { Land, Scape } from "../src/lib/desert/lands.ts";
 
-// views.ts imports its neighbours the way the bundler reads them, without ".ts".
+// These import their neighbours the way the bundler reads them, without ".ts".
 registerHooks({
   resolve: (name, context, next) => next(/^\.\/[a-z-]+$/.test(name) ? `${name}.ts` : name, context),
 });
+const { AIR, between, CLOSE, fitted, mirrored, PEAKS, SEAS, VALLEYS, wander } =
+  await import("../src/lib/desert/lands.ts");
 const { closeView, heroView, PHONE, SPAN } = await import("../src/lib/desert/views.ts");
+const { rng } = await import("../src/lib/desert/math.ts");
 
-test("every landscape has room for all its dunes, and stands in front of the reader", () => {
-  for (const land of LANDS) {
-    assert.ok(land.length <= MOST);
-    for (const [, z, , tall, half, windward, lee] of land) {
-      assert.ok(z > 100 && tall > 0 && half > 0);
-      assert.ok(windward > lee, "the long side faces the wind");
-    }
+const ALL = [...VALLEYS, ...PEAKS, ...SEAS];
+const SCREENS = [
+  [800, 400],
+  [720, 400],
+  [719, 262],
+  [430, 262],
+  [390, 262],
+  [320, 262],
+];
+/** Every land and every mirror image, each followed by one it can really turn into. */
+const STEPS: [Land, Land][] = [];
+for (const v of VALLEYS)
+  for (const land of [...PEAKS, ...SEAS].flatMap((l) => [l, mirrored(l)])) STEPS.push([v, land], [land, mirrored(v)]);
+for (const peak of PEAKS) for (const sea of SEAS) STEPS.push([peak, mirrored(sea)], [sea, peak]);
+
+test("the painter has room for any landscape while it turns into any other", () => {
+  for (const { dunes } of [...ALL, CLOSE]) {
+    assert.ok(dunes.length * 2 <= MOST);
+    for (const [, z, , tall, half, left, right] of dunes)
+      assert.ok(z > 100 && tall > 0 && half > 0 && left > 0 && right > 0);
   }
 });
 
-test("dunes only ever travel downwind", () => {
-  let before = fieldAt(0);
-  for (let t = 0.01; t <= LANDS.length; t += 0.01) {
-    const now = fieldAt(t);
-    for (let o = 0; o < MOST * SIZE; o += SIZE) {
-      // One that has sunk into the sand may come up again anywhere.
-      if (before[o + 4] < 0.5 || now[o + 4] < 0.5) continue;
-      assert.ok(now[o] >= before[o] - 0.01, `dune ${o / SIZE} went back at ${t.toFixed(2)}`);
+test("the wind sets out from the valley and keeps coming back to one, by a different way every time", () => {
+  const of = (land: Land, kind: Land[]) => kind.some((l) => l.look.taper === land.look.taper);
+  const ways = [1, 2, 3, 4].map((seed) => wander(rng(seed)));
+  for (const way of ways) {
+    assert.equal(way(0), VALLEYS[0]);
+    for (let k = 0; k < 60; k += 3) {
+      assert.ok(of(way(k), VALLEYS));
+      const [a, b] = [way(k + 1), way(k + 2)];
+      assert.ok((of(a, PEAKS) && of(b, SEAS)) || (of(a, SEAS) && of(b, PEAKS)));
+      for (const i of [k, k + 1]) assert.notDeepEqual(way(i).dunes, way(i + 3).dunes, "the same land twice running");
     }
-    before = now;
+    assert.equal(way(7), way(7), "a land stays what it was");
+  }
+  const told = ways.map((way) => JSON.stringify([1, 2, 3, 4, 5].map((k) => way(k).dunes[0])));
+  assert.equal(new Set(told).size, ways.length);
+});
+
+test("a land and its mirror image are the same shape, turned round", () => {
+  for (const land of ALL) {
+    const twin = mirrored(land);
+    const [f, g] = [lay(land.dunes), lay(twin.dunes)];
+    for (let x = -120; x <= 120; x += 24)
+      for (let z = 100; z <= 400; z += 25)
+        assert.ok(Math.abs(height(land.look, f, x, z) - height(twin.look, g, -x, z)) < 0.01);
+    assert.equal(twin.look.sun[0], -land.look.sun[0]);
   }
 });
 
-test("one landscape runs into the next without a jump, and the round starts over", () => {
-  for (let k = 1; k <= LANDS.length; k++) {
-    const [arriving, there] = [fieldAt(k - 0.00001), fieldAt(k)];
-    for (let x = -120; x <= 120; x += 40)
-      for (let z = 80; z <= 400; z += 40) assert.ok(Math.abs(height(arriving, x, z) - height(there, x, z)) < 0.05);
-  }
-  assert.deepEqual(fieldAt(LANDS.length), fieldAt(0));
+test("one landscape runs into the next without a jump", () => {
+  for (const [a, b] of STEPS)
+    for (const [near, land] of [
+      [0.00001, a],
+      [0.99999, b],
+    ] as const) {
+      const now = between(a, b, near);
+      const field = lay(land.dunes);
+      for (let x = -120; x <= 120; x += 40)
+        for (let z = 80; z <= 400; z += 40)
+          assert.ok(Math.abs(height(now.look, now.field, x, z) - height(land.look, field, x, z)) < 0.05);
+    }
 });
 
 /** How far below the top edge of the drawing the highest sand is, in px. */
-function air(eye: Eye, field: ReturnType<typeof lay>) {
+function air(eye: Eye, { look, field }: Scape, fine = 1) {
   let top = Infinity;
-  for (let z = 90; z < 420; z += 3)
-    for (let sx = 0; sx <= eye.W; sx += 8) {
+  for (let z = 90; z < 480; z += 4 / fine)
+    for (let sx = 0; sx <= eye.W; sx += 10 / fine) {
       const x = ((sx - eye.W / 2) * z) / eye.F;
-      top = Math.min(top, project(eye, [x, height(field, x, z), z])[1]);
+      top = Math.min(top, project(eye, [x, height(look, field, x, z), z])[1]);
     }
   return top;
 }
 
 test("the tallest crest always stands just below the top, on every screen", () => {
-  for (const [W, H] of [
-    [1280, 300],
-    [800, 300],
-    [720, 300],
-    [719, 262],
-    [600, 262],
-    [430, 262],
-    [390, 262],
-    [320, 262],
-  ]) {
+  for (const [W, H] of SCREENS) {
     const { eye } = heroView(W, H);
-    for (let k = 0; k < LANDS.length; k++) {
-      const top = air(eye, fieldAt(k));
-      assert.ok(top > 11 && top < 17, `landscape ${k} is ${top.toFixed(1)}px down on ${W}px`);
-      assert.ok(air(eye, fieldAt(k + 0.5)) > 11, `the wind carries ${k} over the edge on ${W}px`);
-    }
+    ALL.forEach((land, k) => {
+      const fit = fitted(land, eye);
+      const top = air(eye, between(fit, fit, 0), 2);
+      assert.ok(top > AIR - 9 && top < AIR + 3, `landscape ${k} is ${top.toFixed(1)}px down on ${W}px`);
+    });
+  }
+});
+
+test("the wind never flattens the dunes, nor carries them over the edge", () => {
+  for (const [W, H] of [SCREENS[0], SCREENS[4]]) {
+    const { eye } = heroView(W, H);
+    STEPS.forEach(([a, b], k) => {
+      const [from, to] = [fitted(a, eye), fitted(b, eye)];
+      for (const t of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+        const top = air(eye, between(from, to, t));
+        assert.ok(top > 0, `step ${k} is ${top.toFixed(1)}px down at ${t} on ${W}px`);
+        assert.ok(top < (eye.horizon * 2) / 3, `step ${k} lies flat at ${t} on ${W}px: ${top.toFixed(0)}px down`);
+      }
+    });
   }
 });
 
 test("the dunes stay behind the words, whatever the wind does", () => {
-  for (let t = 0; t < LANDS.length; t += 0.05)
-    for (let x = -45; x <= 45; x += 5)
-      assert.ok(height(fieldAt(t), x, 76) < 3, `sand over the words at ${t.toFixed(2)}`);
+  const { eye } = heroView(800, 400);
+  for (const [a, b] of STEPS)
+    for (const t of [0, 0.3, 0.5, 0.7]) {
+      const { look, field } = between(fitted(a, eye), fitted(b, eye), t);
+      for (let x = -45; x <= 45; x += 9) {
+        // Clear in front, and only the foot of a wave behind the furthest word.
+        assert.ok(height(look, field, x, 64) < 1.5);
+        assert.ok(height(look, field, x, 76) < 4);
+      }
+    }
 });
 
 test("the horizon is as high as the eye, and the ground is nearly flat", () => {
-  const { eye } = heroView(1280, 300);
+  const { eye } = heroView(1280, 400);
   assert.equal(project(eye, [0, EYE, 200])[1], eye.horizon);
   assert.ok(Math.abs(base(10, 200, 0)) < 0.6);
+});
+
+test("whoever walks up to the last word walks on nearly flat sand", () => {
+  for (const W of [800, 390]) {
+    const { eye, look, field } = closeView(W, 330);
+    for (let x = -60; x <= 60; x += 6) assert.ok(height(look, field, x, 70) < 1, `a dune in the way on ${W}px`);
+    assert.ok(Math.abs(air(eye, { look, field }) - AIR) < 7);
+  }
 });
 
 test("the words run from margin to margin, with even gaps between them", () => {
@@ -89,7 +146,7 @@ test("the words run from margin to margin, with even gaps between them", () => {
     const margin = W < PHONE ? 20 : 52;
     const ink = (w: { text: string; sx: number; px: number }) =>
       SPAN[w.text as keyof typeof SPAN].map((v) => w.sx + v * w.px);
-    const [home, shelf, skills, blog] = heroView(W, 300).words.map(ink);
+    const [home, shelf, skills, blog] = heroView(W, W < PHONE ? 262 : 400).words.map(ink);
     const gaps = [shelf[0] - home[1], skills[0] - shelf[1], blog[0] - skills[1]];
     assert.ok(
       Math.abs(home[0] - margin) < 0.01 && Math.abs(W - margin - blog[1]) < 0.01,
