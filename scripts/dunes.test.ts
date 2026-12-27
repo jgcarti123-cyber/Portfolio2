@@ -15,8 +15,8 @@ const { rng } = await import("../src/lib/desert/math.ts");
 
 const ALL = [...VALLEYS, ...PEAKS, ...SEAS];
 const SCREENS = [
-  [800, 400],
-  [720, 400],
+  [800, 300],
+  [720, 300],
   [719, 262],
   [430, 262],
   [390, 262],
@@ -115,7 +115,7 @@ test("the wind never flattens the dunes, nor carries them over the edge", () => 
 });
 
 test("the dunes stay behind the words, whatever the wind does", () => {
-  const { eye } = heroView(800, 400);
+  const { eye } = heroView(800, 300);
   for (const [a, b] of STEPS)
     for (const t of [0, 0.3, 0.5, 0.7]) {
       const { look, field } = between(fitted(a, eye), fitted(b, eye), t);
@@ -128,7 +128,7 @@ test("the dunes stay behind the words, whatever the wind does", () => {
 });
 
 test("the horizon is as high as the eye, and the ground is nearly flat", () => {
-  const { eye } = heroView(1280, 400);
+  const { eye } = heroView(1280, 300);
   assert.equal(project(eye, [0, EYE, 200])[1], eye.horizon);
   assert.ok(Math.abs(base(10, 200, 0)) < 0.6);
 });
@@ -146,7 +146,7 @@ test("the words run from margin to margin, with even gaps between them", () => {
     const margin = W < PHONE ? 20 : 52;
     const ink = (w: { text: string; sx: number; px: number }) =>
       SPAN[w.text as keyof typeof SPAN].map((v) => w.sx + v * w.px);
-    const [home, shelf, skills, blog] = heroView(W, W < PHONE ? 262 : 400).words.map(ink);
+    const [home, shelf, skills, blog] = heroView(W, W < PHONE ? 262 : 300).words.map(ink);
     const gaps = [shelf[0] - home[1], skills[0] - shelf[1], blog[0] - skills[1]];
     assert.ok(
       Math.abs(home[0] - margin) < 0.01 && Math.abs(W - margin - blog[1]) < 0.01,

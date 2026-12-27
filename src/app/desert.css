@@ -137,7 +137,7 @@
   /* ---- the dunes ---- */
   .hero {
     position: relative;
-    height: 400px;
+    height: 300px;
     /* The sand and the ink, one on top of the other. */
     > canvas {
       position: absolute;
