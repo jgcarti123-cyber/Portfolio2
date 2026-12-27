@@ -39,7 +39,8 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
       <article className="row prim">
         <About project={primPets}>
           <p className="narrow">
-            A concierge for pet owners. It reads 200+ veterinary documents and remembers every pet it meets.
+            An AI concierge and personal assistant for your pet. It understands how they’re doing in real time, and acts
+            on it.
           </p>
         </About>
         <a className="cut" href={primPets.link?.href} target="_blank" rel="noreferrer" aria-label="Visit Prim Pets">
