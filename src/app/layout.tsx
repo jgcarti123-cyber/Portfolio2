@@ -34,13 +34,16 @@ const mono = Geist_Mono({
 // true to bring him back.
 const SHOW_MASCOT = false;
 
+// The picture shown with a shared link is opengraph-image.jpg, beside this file.
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.johng.website"),
   title: {
     default: `${profile.name} – Portfolio`,
     template: `%s – ${profile.name}`,
   },
   description: profile.summary,
   authors: [{ name: profile.name }],
+  openGraph: { type: "website", siteName: profile.name },
 };
 
 export const viewport: Viewport = {
