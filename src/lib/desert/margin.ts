@@ -84,6 +84,8 @@ export class MarginWalk {
     const spot = (name: PlaceName, at: Spot): Point | null => {
       const box = cv.parentElement?.querySelector(`[data-place="${name}"]`)?.getBoundingClientRect();
       if (!box) return null;
+      // Where a place stands beside words, the way starts out in the margin.
+      if (box.width < W - 1) return [W - margin, box.top - top + box.height * 0.8];
       const [x, y] = onSheet(lieOf(name, box.width), at);
       return [clamp(x + box.left - left, 0, W), y + box.top - top];
     };

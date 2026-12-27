@@ -177,7 +177,7 @@ export const shelf: ShelfList[] = [
       { name: "Obsidian", href: "https://obsidian.md", description: "Local-first notes" },
       { name: "Notion", href: "https://www.notion.com", description: "Docs and wikis" },
       { name: "Excalidraw", href: "https://excalidraw.com", description: "Hand-drawn diagrams" },
-      { name: "pytest", href: "https://pytest.org", description: "2,600+ tests behind AIVA" },
+      { name: "pytest", href: "https://pytest.org", description: "2,800+ tests behind AIVA" },
       { name: "cantools", href: "https://cantools.readthedocs.io", description: "Parse CAN DBC files in Python" },
     ],
   },

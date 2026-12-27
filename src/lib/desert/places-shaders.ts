@@ -1,6 +1,6 @@
 // The three places between the projects, as the graphics card draws them: solid shapes, seen from a little above and
-// lit by the sun of the hour, then rubbed on in the same pastel as the dunes. What moves in them is set from outside:
-// the lantern on the stair by climber.ts, and the roofs of the market by roofs.ts.
+// lit by the sun of the hour, then rubbed on in the same pastel as the dunes. The roofs of the market move, which is set
+// from outside by roofs.ts.
 import { PITCH, STAIR, type PlaceName } from "./way";
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
@@ -33,10 +33,6 @@ vec2 near(vec2 a, vec2 b){ return a.x<b.x?a:b; }
 
 /** Finding what a ray meets, and what the light is kept from. */
 const LOOKING = `
-// Someone who is not drawn here, but does keep the light off things.
-#ifndef SOMEONE
-#define SOMEONE(p) 1e3
-#endif
 const float PITCH=${f(PITCH)};
 const vec3 INTO=vec3(0.,-sin(PITCH),cos(PITCH)), UP=vec3(0.,cos(PITCH),sin(PITCH));
 float land(vec2 q){ return (fbm(q*.07+3.)-.5)*.9; }
@@ -44,7 +40,7 @@ vec3 normal(vec3 p){ vec2 e=vec2(.02,0.); return normalize(vec3(map(p+e.xyy).x-m
 float march(vec3 ro, vec3 rd, float far, out float m){ float t=0.; m=-1.;
   for(int i=0;i<150;i++){ vec2 d=map(ro+rd*t); if(d.x<.012){ m=d.y; return t; } t+=d.x*SAFE; if(t>far) break; } return -1.; }
 float shadow(vec3 p){ float s=1., t=.15;
-  for(int i=0;i<70;i++){ vec3 q=p+uLight*t; float d=min(map(q).x,SOMEONE(q)); if(d<.01) return 0.; s=min(s,9.*d/t); t+=max(d*SAFE,.06); if(t>60.) break; } return clamp(s,0.,1.); }
+  for(int i=0;i<70;i++){ vec3 q=p+uLight*t; float d=map(q).x; if(d<.01) return 0.; s=min(s,9.*d/t); t+=max(d*SAFE,.06); if(t>60.) break; } return clamp(s,0.,1.); }
 `;
 
 const PASTEL = `
@@ -102,9 +98,6 @@ vec3 bare(vec3 q, vec2 P){ return sand(q,shadow(q+vec3(0.,.04,0.)))+glow(q,vec3(
 const DIAL = { shapes: `
 #define SAFE .85
 uniform vec3 uWall, uTrim;
-uniform vec4 uLamp;  // the lantern on the stair, in the stair's own measure, and how brightly it burns
-uniform vec4 uWho;   // where whoever carries it has their feet, and how clearly they can be seen
-uniform float uTall;
 const float YAW=${f(STAIR.turn)}, RISE=${f(STAIR.rise)}, TOP=${f(STAIR.top)}, RUN=${f(STAIR.run)};
 const vec3 FOOT=vec3(${STAIR.foot.map(f).join()});
 float arch(vec2 q, float r, float h){ return min(box2(q-vec2(0.,h*.5),vec2(r,h*.5)),length(q-vec2(0.,h))-r); }
@@ -137,9 +130,6 @@ vec2 map(vec3 P0){
     float hh=2.1+k*.75, s=max(max(abs(h.z)-.6,-h.x-1.6),(h.y+(h.x+1.6)*hh*.33-hh)*.95); r=near(r,vec2(max(s,-h.y),6.)); }
   return r;
 }
-float someone(vec3 p){ if(uWho.w<.01) return 1e3; vec3 q=p-uWho.xyz; float k=clamp(q.y/uTall,0.,1.);
-  return max(length(q-vec3(0.,k*uTall,0.))-mix(.72,.42,k),0.)+(1.-uWho.w)*3.; }
-#define SOMEONE(p) someone(p)
 float ground(vec3 q){
   vec3 p=turn(q-FOOT,YAW); float foot=box2(p.xz-vec2(17.,1.),vec2(18.,6.));
   vec2 e=(q.xz-vec2(0.,-2.5))/vec2(38.,11.5); return max((1.-length(e))*2.1,1.-foot/6.5);
@@ -156,12 +146,10 @@ vec3 paint(vec3 p, vec3 n, float m, float tone){
     float tick=smoothstep(.40,.46,abs(fract(a)-.5))*step(2.8,r)*step(r,3.7)+smoothstep(.12,.06,abs(r-2.6)); return mix(pastel(mix(uCream,uTrim,.25),tone,.35),uCoral*.85,clamp(tick,0.,1.)*.75*step(e.z,-.2)); }
   return pastel(uWall,tone,.5);
 }
-// A lamp is lit in the pavilion at night, and at any hour there may be a lantern on the stair.
+// A lamp is lit in the pavilion at night.
 vec3 glow(vec3 p, vec3 n, float m){
-  vec3 l=turn(p-FOOT,YAW)-uLamp.xyz; float k=length(l);
-  vec3 lantern=uLamp.w*vec3(1.,.62,.3)*(.8*exp(-k*k*.12)+.2*exp(-k*k*.018))*clamp(.55-dot(turn(n,YAW),l/max(k,.01))*.6,0.,1.)*(.5+.5*uNight);
   vec3 q=turn(p-FOOT,YAW)-vec3(TOP+5.2,TOP*RISE+2.2,0.); float d=length(q);
-  return lantern+uNight*vec3(1.,.62,.3)*(.75*exp(-d*d*.16)+.22*exp(-d*d*.02))*clamp(.35-dot(n,turn(q,0.)/max(d,.01))*.75,0.,1.);
+  return uNight*vec3(1.,.62,.3)*(.75*exp(-d*d*.16)+.22*exp(-d*d*.02))*clamp(.35-dot(n,turn(q,0.)/max(d,.01))*.75,0.,1.);
 }
 `, floor: DRY };
 

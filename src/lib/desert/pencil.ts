@@ -1,4 +1,4 @@
-// The pencil: lines that press harder in places, grains, and the tooth of the paper.
+// The pencil: lines that press harder in places, and the tooth of the paper.
 import { clamp, lerp, noise, rng, TAU } from "./math";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -113,26 +113,3 @@ export const ring = (cx: number, cy: number, rx: number, ry: number, from = 0, t
     const a = lerp(from, to, i / n);
     return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
   });
-
-/** Loose dots. `at` turns two random numbers into a place, or null to leave that one out. */
-export function grains(
-  c: Ctx,
-  n: number,
-  R: () => number,
-  colour: string,
-  size: number,
-  at: (a: number, b: number) => Point | null,
-) {
-  c.fillStyle = colour;
-  for (let i = 0; i < n; i++) {
-    // Always four numbers per grain, so one falling away never moves the rest.
-    const p = at(R(), R());
-    const alpha = 0.45 + R() * 0.5;
-    const r = size * (0.6 + R() * 0.7);
-    if (!p) continue;
-    c.globalAlpha = alpha;
-    c.beginPath();
-    c.arc(p[0], p[1], r, 0, TAU);
-    c.fill();
-  }
-}

@@ -1,96 +1,15 @@
 // The small drawings down the page: things in pencil, sand in pastel. Each draws into a sheet that already has the
 // canvas's size and pixel ratio applied.
 import type { Palette, Sky } from "./hours";
-import { clamp, lerp, noise, rng } from "./math";
+import { clamp, noise } from "./math";
 import type { Rgb, SandColours } from "./pastel";
-import { grains, pen, ring, tooth, type Ctx } from "./pencil";
+import { pen, type Ctx } from "./pencil";
 import { mix, rub, sandAt, step, tooth as paper } from "./rubbed";
 
 /** The colours of the hour, and where its light comes from. */
 export type Light = { pal: Palette; sky: Sky; sand: SandColours };
 export type Sheet = Light & { c: Ctx; W: number; H: number };
 type Point = [number, number];
-
-/** Which way shadows fall, -1 to 1. */
-const cast = (s: Sky) => -s.L[0];
-
-/**
- * A minute glass: AIVA drafts a test case in about that long. `run` is how much sand is through, 0 to 1, and `turn`
- * is how far it has been tipped over on its way back to the start.
- */
-export function hourglass({ c, W, H, pal, sky }: Sheet, run: number, turn = 0) {
-  const R = rng(8);
-  const S = H / 226;
-  const cx = W / 2;
-  const top = 14 * S;
-  const bot = H - 22 * S;
-  const mid = (top + bot) / 2;
-  const hw = 45 * S;
-
-  c.strokeStyle = pal.ink;
-  for (let i = 0; i < 46; i++) {
-    const q = R();
-    const len = 14 + R() * 26;
-    c.globalAlpha = (0.16 + R() * 0.3) * (1 - Math.sin(turn * Math.PI));
-    c.lineWidth = 0.8;
-    const x = cx + (R() - 0.5) * hw * 2 + (sky.day ? cast(sky) : 0) * q * 64 * S;
-    const y = bot + 9 * S + q * 7;
-    c.beginPath();
-    c.moveTo(x - len / 2, y);
-    c.lineTo(x + len / 2, y - 1);
-    c.stroke();
-  }
-
-  c.save();
-  c.translate(cx, mid);
-  c.rotate(turn * Math.PI);
-  c.translate(-cx, -mid);
-
-  const half = (y: number) => {
-    const t = Math.abs(y - mid) / (mid - top);
-    const bulge = Math.pow(Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.5), 1.55);
-    return 2.4 + hw * bulge * (1 - 0.1 * Math.pow(t, 6));
-  };
-  const side = (s: number) =>
-    Array.from({ length: 60 }, (_, i): Point => {
-      const y = lerp(top + 8 * S, bot - 8 * S, i / 59);
-      return [cx + s * half(y), y];
-    });
-  pen(c, side(-1), { width: 1.3, seed: 3 });
-  pen(c, side(1), { width: 1.5, seed: 9 });
-  for (const [y, q] of [
-    [top, 0],
-    [bot, 1],
-  ]) {
-    pen(c, ring(cx, y, hw + 13 * S, 6.5 * S), { seed: 4 + q, width: 1.3 });
-    // Tipped over, the rims read the other way up; halfway they are only a line, so nothing jumps.
-    pen(c, ring(cx, y + 6 * S, hw + 13 * S, 6.5 * S, 0.05, Math.PI - 0.05), { seed: 6 + q, width: 1.5 });
-  }
-
-  const level = lerp(top + 24 * S, mid - 2 * S, run);
-  const hill = lerp(0, 58 * S, Math.pow(run, 0.6));
-  const floor = bot - 9 * S;
-  const upper = rng(31);
-  grains(c, 2300, upper, pal.accent, 0.62, (a, b) => {
-    const y = lerp(top + 24 * S, mid, Math.pow(a, 0.72));
-    const x = (b * 2 - 1) * (half(y) - 2.5);
-    // The surface dips in the middle as it drains.
-    return y < level + 5 * S * (1 - Math.abs(x) / (26 * S)) ? null : [cx + x, y];
-  });
-  if (run > 0 && run < 1) {
-    const stream = rng(Math.floor(run * 997));
-    grains(c, 90, stream, pal.accent, 0.62, (a, b) => [cx + (a - 0.5) * 2, lerp(mid, floor - hill, b)]);
-  }
-  const lower = rng(57);
-  grains(c, 3200, lower, pal.accent, 0.62, (a, b) => {
-    const x = (a * 2 - 1) * hw * 0.97;
-    const y = lerp(floor - 58 * S, floor, b);
-    const surface = floor - hill * Math.exp(-(x * x) / (hw * hw * 0.42));
-    return y < surface || Math.abs(x) > half(y) - 2 ? null : [cx + x, y];
-  });
-  c.restore();
-  tooth(c, 0.4);
-}
 
 export type Peak = { x: number; y: number };
 

@@ -1,4 +1,4 @@
-// What the three places have in common when something happens in them. Each has a scene: climber.ts, chase.ts, roofs.ts.
+// What the oasis and the market have in common when something happens in them. Each has a scene: chase.ts, roofs.ts.
 import type { Ctx } from "./pencil";
 import type { Moving } from "./places";
 import type { Light } from "./sketches";

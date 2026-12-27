@@ -45,23 +45,23 @@ export const architectures: Record<string, Arch> = {
   aiva: {
     stats: [
       { value: "25+", label: "engineers use it" },
-      { value: "35+", label: "agent tools" },
-      { value: "2,600+", label: "automated tests" },
+      { value: "47", label: "agent tools" },
+      { value: "2,800+", label: "automated tests" },
       { value: "~1 min", label: "per test case" },
       { value: "6", label: "vehicle programs" },
     ],
-    footnote: "Underneath it all: 2,600+ tests and golden replays on every prompt change.",
+    footnote: "Underneath it all: 2,800+ tests and golden replays on every prompt change.",
     principles: [
       {
         tab: "Safety",
         text: "The AI suggests. Code decides.",
-        proof: "Every call passes the harness and a read-only allowlist; people sign off at four gates.",
+        proof: "Every call passes the harness and four automatic checks; a person approves writes to hardware and pipelines.",
         steps: [
           { part: "2:0", name: "Claude drafts", caption: "Suggests a test case" },
           { part: "1:0", name: "Harness", caption: "Logs and checks every step" },
-          { part: "1:2", name: "Allowlist", caption: "Read-only tools only" },
-          { part: "1:3", name: "Write guard", caption: "No writes to real data" },
-          { part: "1:1", name: "Engineer", caption: "Signs off at 4 gates" },
+          { part: "1:2", name: "Allowlist", caption: "Only approved tools" },
+          { part: "1:1", name: "Four checks", caption: "Run on their own" },
+          { part: "1:3", name: "Engineer", caption: "Approves hardware writes" },
         ],
       },
       {
@@ -79,11 +79,11 @@ export const architectures: Record<string, Arch> = {
       {
         tab: "Testing",
         text: "Retested on every change.",
-        proof: "2,600+ tests and recorded runs catch a regression before it ships.",
+        proof: "2,800+ tests and recorded runs catch a regression before it ships.",
         steps: [
           { part: "2:0", name: "Prompt change", caption: "Someone edits a prompt" },
           { part: "1:0", name: "Golden replay", caption: "Recorded runs play again" },
-          { part: "3:1", name: "Tool contracts", caption: "All 35+ tools checked" },
+          { part: "3:1", name: "Tool contracts", caption: "All 47 tools checked" },
           { part: "1:1", name: "Release", caption: "Only if nothing regressed" },
         ],
       },
@@ -97,12 +97,12 @@ export const architectures: Record<string, Arch> = {
       },
       {
         name: "Guardrails",
-        line: "The model proposes, code decides. Nothing releases itself.",
+        line: "The model proposes, code decides. Only writes wait for a person.",
         parts: [
           { label: "Harness", sub: "Every step logged", kind: "guard", detail: "Wraps every model call. It logs each step, retries safely and stops a run that drifts off-spec." },
-          { label: "Human gates", sub: "4 checks per case", kind: "human", detail: "Four sign-offs per test case. Nothing reaches the suite until an engineer approves it." },
-          { label: "MCP allowlist", sub: "Read-only tools", kind: "guard", detail: "The agent can only reach tools on a short, read-only list. Anything else is refused before it runs." },
-          { label: "Write guard", sub: "On real data", kind: "guard", detail: "Blocks any write to real vehicle data unless a person has approved it first." },
+          { label: "Four checks", sub: "Automatic, every case", kind: "guard", detail: "Grounding, executable steps, duplicates and review. All four run on their own for every test case." },
+          { label: "MCP allowlist", sub: "Approved tools only", kind: "guard", detail: "Jira and Confluence are read-only. Hardware goes through our own MCP servers, where writes wait for approval." },
+          { label: "Write guard", sub: "A person approves", kind: "human", detail: "Stops every write that changes hardware settings or a build pipeline until a person has approved it." },
         ],
       },
       {
@@ -113,10 +113,10 @@ export const architectures: Record<string, Arch> = {
       },
       {
         name: "Tools & context",
-        line: "One call gathers everything; 35+ tools, each with a contract.",
+        line: "One call gathers everything; 47 tools, each with a contract.",
         parts: [
           { label: "Context builder", sub: "One call per turn", kind: "service", detail: "Gathers the requirement, its signals and past cases in a single call, so the model sees everything at once." },
-          { label: "35+ agent tools", sub: "With contracts", kind: "tool", detail: "Small tools with strict inputs and outputs: search signals, read logs, look up tickets." },
+          { label: "47 agent tools", sub: "With contracts", kind: "tool", detail: "Small tools with strict inputs and outputs: search signals, read logs, look up tickets." },
           { label: "FastAPI", sub: "Secrets stay server-side", kind: "service", detail: "The backend between the model and the tools. API keys and credentials never leave the server." },
         ],
       },

@@ -74,12 +74,12 @@ const aiva: Project = {
   points: [
     "**Agentic validation** for connected cars: turns requirement documents, signal catalogs and real scenarios into executable **hardware-in-the-loop test cases**. Used by **25+ engineers**.",
     "**Harness**: the model proposes, code decides. Deterministic layers wrap every model call, so it never invents a signal or saves a file on its own, and **every step is logged**.",
-    "**Tools**: **35+ agent tools**, each with a contract for when to call it and what it returns. One research call replaces four to six lookups, and a blocked call explains why.",
-    "**MCP**: Jira and Confluence through **Atlassian's Rovo MCP server**, using a hand-written JSON-RPC client that refuses any tool not on a **read-only allowlist**.",
+    "**Tools**: **47 agent tools**, each with a contract for when to call it and what it returns. One research call replaces four to six lookups, and a blocked call explains why.",
+    "**MCP**: control units, relays and the test rig through **MCP servers the team and I wrote**. Jira and Confluence through **Atlassian's Rovo MCP server**, **read-only**, with a hand-written JSON-RPC client that refuses any tool not on the allowlist.",
     "**Context**: each turn starts with one call that gathers requirements, docs, Jira tests and signals, grounded in **700 requirement chunks** and **3,200+ real scenarios**.",
     "**Security**: credentials live only in the server's environment, never in the browser, repo or logs. **Role-based sign-in**, sandboxed reports and a **write guard** on real data.",
-    "**Human in the loop**: four gates on every case (grounding, executable steps, duplicates, review). Nothing releases itself, and a **HIL run** needs a person's click.",
-    "**Quality**: **2,600+ automated tests**, golden conversations replayed after every prompt change, and about **a minute per case** across **6 vehicle programs**.",
+    "**Human in command**: **four automatic checks** on every case (grounding, executable steps, duplicates, review). Only writes to **hardware settings** and **build pipelines** wait for a person.",
+    "**Quality**: **2,800+ automated tests**, golden conversations replayed after every prompt change, and about **a minute per case** across **6 vehicle programs**.",
   ],
 };
 

@@ -8,7 +8,6 @@ registerHooks({
   resolve: (name, context, next) => next(/^\.\/[a-z-]+$/.test(name) ? `${name}.ts` : name, context),
 });
 const { chase, roomAt, wayRound } = await import("../src/lib/desert/chase.ts");
-const { climber } = await import("../src/lib/desert/climber.ts");
 const { Dog } = await import("../src/lib/desert/dog.ts");
 const { palette, sky } = await import("../src/lib/desert/hours.ts");
 const { sandColours } = await import("../src/lib/desert/pastel.ts");
@@ -26,7 +25,6 @@ function run(scene: Scene, seconds: number, each: () => void = silent) {
     each();
   }
 }
-const numbers = (scene: Scene) => Object.values(scene.moving(stage)).flatMap(([, values]) => values);
 
 test("the way round the water is dry, clear of the rocks and closed", () => {
   const way = wayRound();
@@ -69,30 +67,6 @@ test("the dog and its light can be sent anywhere", () => {
     run(scene, 9);
   }
   assert.ok(scene.awake());
-});
-
-test("whoever climbs the stair waits to be sent, gets there and comes back", () => {
-  const notes: number[] = [];
-  const scene = climber((n) => notes.push(n));
-  const lamp = () => scene.moving(stage).uLamp[1];
-  assert.equal(lamp()[3], 0, "nobody is there yet");
-  scene.arrive();
-  run(scene, 12);
-  assert.ok(!scene.stirs(), "they stand still while they wait");
-  assert.equal(notes.length, 0, "nothing is heard before a touch");
-  const waits = lamp()[1];
-  assert.ok(waits < 6);
-
-  scene.tap(0, 0);
-  let highest = 0;
-  run(scene, 14, () => {
-    highest = Math.max(highest, lamp()[1]);
-    assert.ok(numbers(scene).every(Number.isFinite));
-  });
-  assert.ok(highest > 14, `they only got to ${highest}`);
-  run(scene, 20);
-  assert.ok(Math.abs(lamp()[1] - waits) < 0.5, "they are back on the third step");
-  assert.ok(!scene.stirs());
 });
 
 test("every roof comes down on a stall, and after five times on its own", () => {

@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { Play } from "@/lib/desert/play";
-import type { PlaceName } from "@/lib/desert/way";
+import { paintPlace } from "@/lib/desert/places";
+import { Play, type Lively } from "@/lib/desert/play";
 import { useDrawing } from "./Sketch";
 
 /** What touching each of them does. */
-const TOUCH: Record<PlaceName, string> = {
-  dial: "Send the one with the lantern up the stair",
+const TOUCH: Record<Lively, string> = {
   oasis: "Send the light somewhere else for the dog to chase",
   market: "Let the roofs of the market trade places",
 };
 
 /** A place on the way from one project to the next, and what happens there. */
-export function Place({ name, children }: { name: PlaceName; children?: ReactNode }) {
+export function Place({ name, children }: { name: Lively; children?: ReactNode }) {
   const land = useRef<HTMLCanvasElement>(null);
   const life = useRef<HTMLCanvasElement>(null);
   const play = useRef<Play>(null);
@@ -36,6 +35,17 @@ export function Place({ name, children }: { name: PlaceName; children?: ReactNod
       {name !== "market" && <canvas ref={life} aria-hidden />}
       <button type="button" className="stir" aria-label={TOUCH[name]} data-no-tick onClick={tap} />
       {children}
+    </div>
+  );
+}
+
+/** The court of sundials. Nothing happens there; it only follows the light of the hour. */
+export function Court() {
+  const land = useRef<HTMLCanvasElement>(null);
+  useDrawing(land, () => void paintPlace(land.current!, "dial", () => ({})));
+  return (
+    <div className="place dial" data-place="dial">
+      <canvas ref={land} aria-hidden />
     </div>
   );
 }

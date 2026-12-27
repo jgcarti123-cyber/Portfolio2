@@ -1,45 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Image from "next/image";
-import { useOpenProject } from "@/components/Projects";
 import type { Project } from "@/data/site";
 import { camel } from "@/lib/desert/camel";
-import { HourGlass } from "./HourGlass";
+import { Aiva } from "./Aiva";
+import { Opens } from "./Opens";
 import { Place } from "./Place";
 import { Sketch } from "./Sketch";
 import { Trail } from "./Trail";
-
-/** Something that opens a project's full view, growing out of the picture that stands for it. */
-function Opens({
-  project,
-  picture,
-  className,
-  label,
-  children,
-}: {
-  project: Project;
-  /** This is the picture itself, so the view opens from and folds back into it. */
-  picture?: boolean;
-  className?: string;
-  label?: string;
-  children: ReactNode;
-}) {
-  const open = useOpenProject();
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-haspopup="dialog"
-      aria-label={label}
-      data-nudge
-      {...(picture ? { "data-project": project.slug, "data-ground": "card" } : {})}
-      onClick={() => open(project.slug, document.querySelector(`[data-project="${project.slug}"]`)?.getBoundingClientRect())}
-    >
-      {children}
-    </button>
-  );
-}
 
 function About({ project, children }: { project: Project; children: ReactNode }) {
   return (
@@ -55,53 +24,16 @@ function About({ project, children }: { project: Project; children: ReactNode })
   );
 }
 
-/** A project's loop, playing only while it is in view, and never for anyone who asked for less motion. */
-function Loop({ teaser }: { teaser: NonNullable<Project["teaser"]> }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const seen = new IntersectionObserver(
-      (entries) => {
-        if (entries[entries.length - 1].isIntersecting) v.play().catch(() => {});
-        else v.pause();
-      },
-      { threshold: 0.25 },
-    );
-    seen.observe(v);
-    return () => seen.disconnect();
-  }, []);
-  return <video ref={ref} src={teaser.video} poster={teaser.poster} muted loop playsInline preload="metadata" aria-hidden />;
-}
-
 /**
  * The three projects. Each is a place in the desert that someone passes through: a court of sundials for AIVA, which
  * tests; an oasis with a dog and a cat for Prim Pets; and a market for the Swiggy agent, where a camel carries dinner.
+ * AIVA is the one that matters most, so it is told at length.
  */
 export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Project; swiggy: Project }) {
   return (
     <section className="work" aria-labelledby="work">
       <Trail />
-      <Place name="dial" />
-      <h2 id="work" data-ground="Featured">
-        Work
-      </h2>
-
-      <article className="row aiva">
-        <Opens project={aiva} picture className="cut" label="Open AIVA">
-          {aiva.teaser && <Loop teaser={aiva.teaser} />}
-        </Opens>
-        <HourGlass />
-        <About project={aiva}>
-          <p>
-            An agent that writes and runs validation tests. A case takes about a minute, and the model proposes while
-            code decides.
-          </p>
-          <p>
-            <b>25+</b> engineers use it, with <b>35+</b> tools and <b>2,600+</b> tests behind it.
-          </p>
-        </About>
-      </article>
+      <Aiva project={aiva} />
 
       <Place name="oasis" />
 
@@ -112,9 +44,7 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
           </p>
         </About>
         <Opens project={primPets} picture className="cut" label="Open Prim Pets">
-          {primPets.site && (
-            <Image src={primPets.site.preview} alt="" fill sizes="(min-width: 720px) 324px, 100vw" />
-          )}
+          {primPets.site && <Image src={primPets.site.preview} alt="" fill sizes="(min-width: 720px) 324px, 100vw" />}
         </Opens>
       </article>
 

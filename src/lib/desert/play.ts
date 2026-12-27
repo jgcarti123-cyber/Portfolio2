@@ -2,7 +2,6 @@
 // when it is touched.
 import { playNote } from "@/lib/sound";
 import { chase } from "./chase";
-import { climber } from "./climber";
 import { onHour } from "./clock";
 import { calm } from "./companion";
 import { canMove, HEADROOM, paintPlace, repaintPlace, sheetLie } from "./places";
@@ -13,7 +12,9 @@ import { open2d } from "./stills";
 import { PHONE } from "./views";
 import { PITCH, type PlaceName } from "./way";
 
-const SCENES: Record<PlaceName, (sing: Sing) => Scene> = { dial: climber, oasis: chase, market: roofs };
+/** The places where something happens. */
+export type Lively = Exclude<PlaceName, "dial">;
+const SCENES: Record<Lively, (sing: Sing) => Scene> = { oasis: chase, market: roofs };
 /** It has arrived when this much of it can be seen, above the last eighth of the window. */
 const ENOUGH = 0.9;
 /** Drawing the land is the heavy part. If frames take longer than this, in seconds, it is drawn at every other one. */
@@ -34,7 +35,7 @@ export class Play {
   private stops: (() => void)[] = [];
 
   constructor(
-    private name: PlaceName,
+    private name: Lively,
     private land: HTMLCanvasElement,
     /** Whoever is there is drawn on a sheet over the land. */
     private life: HTMLCanvasElement | null,
