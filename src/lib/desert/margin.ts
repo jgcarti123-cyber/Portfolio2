@@ -81,19 +81,19 @@ export class MarginWalk {
     const { left, top } = cv.getBoundingClientRect();
     this.narrow = W < PHONE;
     const margin = this.narrow ? NARROW : MARGIN;
-    const spot = (name: PlaceName, at: Spot): Point | null => {
+    const spot = (name: PlaceName, at: Spot, leaving = false): Point | null => {
       const box = cv.parentElement?.querySelector(`[data-place="${name}"]`)?.getBoundingClientRect();
       if (!box) return null;
-      // Where a place stands beside words, the way starts out in the margin.
-      if (box.width < W - 1) return [W - margin, box.top - top + box.height * 0.8];
+      // Where words stand beside a place, the way goes on in the margin on their far side.
+      if (leaving && box.width < W - 1) return [W - margin, box.top - top + box.height * 0.8];
       const [x, y] = onSheet(lieOf(name, box.width), at);
       return [clamp(x + box.left - left, 0, W), y + box.top - top];
     };
     const ends: [Point | null, Point | null, number][] = [
-      [spot("dial", EXITS.dial), spot("oasis", ENTRIES.oasis), W - margin],
+      [spot("dial", EXITS.dial, true), spot("oasis", ENTRIES.oasis), W - margin],
       [spot("oasis", EXITS.oasis), spot("market", ENTRIES.market), margin],
       // After the last project it goes on down to the dunes of the year.
-      [spot("market", EXITS.market), [W - margin, H], W - margin],
+      [spot("market", EXITS.market, true), [W - margin, H], W - margin],
     ];
     const before = this.runs;
     before.forEach((r) => part(r.guest));

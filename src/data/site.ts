@@ -16,35 +16,21 @@ export type Project = {
   slug: string;
   title: string;
   tagline: string;
-  icon: IconName;
   year: string;
   role?: string;
-  /** Screenshot in /public/work. Without one, a typographic tile is drawn. Points may use **bold**. */
+  /** Where the real thing is. */
+  link?: { href: string };
+  /** A picture of it, in /public. */
   image?: string;
-  /** Filled automatically from every image in /public/work/<slug>/ (see src/lib/gallery.ts). */
-  images?: string[];
-  /** A demo video, picked up from /public/work/<slug>/ like the images. */
-  video?: string;
-  /** Wider detail sheet with points in two columns (for big projects with a video). */
-  wide?: boolean;
-  /** Tint for the generated tile. */
-  accent?: string;
-  links?: { label: string; href: string }[];
-  /** A short muted loop and its first frame, for the home page (lighter than the full demo video). */
-  teaser?: { video: string; poster: string };
-  /** A full-page screenshot of the live site, panned slowly top to bottom on the home page. */
-  scroll?: string;
-  /** A live website: its first screen stands in for the demo video and opens the site when clicked. */
-  site?: { href: string; preview: string };
+  /** A short silent loop with its first frame, and the whole film with sound, in /public. */
+  film?: { loop: string; poster: string; whole: string };
   stack: string[];
+  /** For /llms.txt. Points may use **bold**. */
   points: string[];
 };
 
 export type IconName =
-  | "paw"
-  | "robot"
   | "check"
-  | "bag"
   | "cpu"
   | "chat"
   | "code"
@@ -56,20 +42,16 @@ export type IconName =
   | "x";
 
 /**
- * Company project, so there is no public link. The demo video and any screenshots are read from
- * public/work/aiva/ (aiva.mp4, 1.png, 2.png, …) and appear in the preview card and the detail sheet.
- * Keep hostnames, names and internal identifiers out of the screenshots, the repo is public.
+ * Company project, so there is no public link. Keep hostnames, names and internal identifiers out of its film, the repo
+ * is public.
  */
 const aiva: Project = {
   slug: "aiva",
   title: "AIVA",
   tagline: "Agentic Validation",
-  icon: "robot",
   year: "2026",
   role: "Tata Motors",
-  accent: "#14b8a6",
-  wide: true,
-  teaser: { video: "/previews/aiva-loop.mp4", poster: "/previews/aiva-loop.jpg" },
+  film: { loop: "/previews/aiva-loop.mp4", poster: "/previews/aiva-loop.jpg", whole: "/work/aiva/aiva.mp4" },
   stack: ["Claude Haiku 4.5", "AWS Bedrock", "MCP", "FastAPI", "React 19", "GitLab CI", "AWS"],
   points: [
     "**Agentic validation** for connected cars: turns requirement documents, signal catalogs and real scenarios into executable **hardware-in-the-loop test cases**. Used by **25+ engineers**.",
@@ -89,13 +71,10 @@ export const featured: Project[] = [
     slug: "prim-pets",
     title: "Prim Pets",
     tagline: "Concierge AI for pet care",
-    icon: "paw",
     year: "2026",
     role: "Personal",
-    accent: "#8b5cf6",
-    links: [{ label: "Visit site", href: "https://whoof-chatbot-nict.vercel.app" }],
-    site: { href: "https://whoof-chatbot-nict.vercel.app", preview: "/work/prim-pets-site.jpg" },
-    scroll: "/previews/prim-scroll.jpg",
+    link: { href: "https://whoof-chatbot-nict.vercel.app" },
+    image: "/work/prim-pets-site.jpg",
     stack: ["Node.js", "PostgreSQL", "Hybrid RAG", "Render"],
     points: [
       "An AI assistant for pet owners, answering questions from a knowledge base of 200+ veterinary documents using hybrid vector + keyword search.",
@@ -108,13 +87,9 @@ export const featured: Project[] = [
     slug: "swiggy-agent",
     title: "Swiggy MCP Agent",
     tagline: "Screenshot-to-cart shopping",
-    icon: "bag",
     year: "2026",
     role: "Personal",
-    accent: "#fc8019",
-    links: [
-      { label: "View on GitHub", href: "https://github.com/jgcarti123-cyber/Swiggy_agent" },
-    ],
+    link: { href: "https://github.com/jgcarti123-cyber/Swiggy_agent" },
     stack: ["Node.js", "React", "SQLite", "MCP", "Groq Llama-4 Scout", "Tavily"],
     points: [
       "Shopping assistant on Swiggy's official MCP servers that turns free text and photos into real Food and Instamart orders.",

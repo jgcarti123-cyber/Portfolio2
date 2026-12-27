@@ -16,7 +16,7 @@ export function GET() {
     ...featured.map(
       (p) =>
         `- ${p.title}: ${p.tagline}. ${p.points[0]} Stack: ${p.stack.join(", ")}.${
-          p.links?.[0] ? ` ${p.links[0].href}` : ""
+          p.link ? ` ${p.link.href}` : ""
         }`,
     ),
     "",

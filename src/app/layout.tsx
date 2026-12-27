@@ -69,7 +69,6 @@ export default function RootLayout({
         <OwnerHeartbeat />
         <EdgeFades />
         <PullCord />
-        {/* Everything a project view pushes back when it opens. */}
         <div id="site" className="bg-background">
           {/* The home page draws its own top. */}
           <InnerPages>

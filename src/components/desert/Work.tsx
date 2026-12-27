@@ -5,17 +5,16 @@ import Image from "next/image";
 import type { Project } from "@/data/site";
 import { camel } from "@/lib/desert/camel";
 import { Aiva } from "./Aiva";
-import { Opens } from "./Opens";
+import { PencilLink } from "./PencilLink";
 import { Place } from "./Place";
 import { Sketch } from "./Sketch";
 import { Trail } from "./Trail";
 
+/** What a project is, under its name, which leads to the real thing. */
 function About({ project, children }: { project: Project; children: ReactNode }) {
   return (
     <div className="about">
-      <h3>
-        <Opens project={project}>{project.title}</Opens>
-      </h3>
+      <h3>{project.link ? <PencilLink href={project.link.href}>{project.title}</PencilLink> : project.title}</h3>
       <p className="meta">
         {project.role ?? "Personal"}, {project.year}
       </p>
@@ -43,18 +42,23 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
             A concierge for pet owners. It reads 200+ veterinary documents and remembers every pet it meets.
           </p>
         </About>
-        <Opens project={primPets} picture className="cut" label="Open Prim Pets">
-          {primPets.site && <Image src={primPets.site.preview} alt="" fill sizes="(min-width: 720px) 324px, 100vw" />}
-        </Opens>
+        <a className="cut" href={primPets.link?.href} target="_blank" rel="noreferrer" aria-label="Visit Prim Pets">
+          {primPets.image && <Image src={primPets.image} alt="" fill sizes="(min-width: 720px) 324px, 100vw" />}
+        </a>
       </article>
 
-      <Place name="market">
-        <Opens project={swiggy} picture className="camel" label="Open Swiggy MCP Agent">
-          <Sketch draw={camel} />
-        </Opens>
-      </Place>
-
       <article className="row swiggy">
+        <Place name="market">
+          <a
+            className="camel"
+            href={swiggy.link?.href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Swiggy MCP Agent on GitHub"
+          >
+            <Sketch draw={camel} />
+          </a>
+        </Place>
         <About project={swiggy}>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>
           <p>

@@ -14,14 +14,18 @@ import type { Lie, PlaceName } from "./way";
 export const HEADROOM = 60;
 /** Heights match .place in desert.css. `y` is how far down the sheet the middle of the ground is. */
 const SHEETS: Record<PlaceName, { px: number; y: number; phone: { px: number; y: number } }> = {
-  // The court is as small beside AIVA's name on a wide page as it is on a phone.
+  // The court and the market are as small beside their projects on a wide page as they are on a phone.
   dial: { px: 4.7, y: 114, phone: { px: 4.7, y: 114 } },
   oasis: { px: 9.6, y: 172, phone: { px: 6.4, y: 119 } },
-  market: { px: 9.8, y: 166, phone: { px: 6.9, y: 122 } },
+  market: { px: 4.9, y: 96, phone: { px: 4.9, y: 96 } },
 };
 /** The width the ready-made pictures were drawn at, and how the ground lies in them. */
 const DRAWN = 800;
-const DRAWN_LIE: Record<PlaceName, { px: number; y: number }> = { ...SHEETS, dial: { px: 9.6, y: 226 } };
+const DRAWN_LIE: Record<PlaceName, { px: number; y: number }> = {
+  ...SHEETS,
+  dial: { px: 9.6, y: 226 },
+  market: { px: 9.8, y: 166 },
+};
 
 export function lieOf(name: PlaceName, W: number): Lie {
   const { phone, ...wide } = SHEETS[name];

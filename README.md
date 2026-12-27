@@ -20,11 +20,11 @@ npm run dev     # http://localhost:3000
 
 All content lives in `src/data/`, so you shouldn't need to touch the components:
 
-- `site.ts`: bio facts, projects (shown in the detail sheets), experience and links
+- `site.ts`: bio facts, projects, experience and links
 - `skills.ts`: skills page groups
 - `shelf.ts`: shelf lists. Entries marked `sample: true` are placeholders to replace.
 
-Project screenshots go in `public/work/` and are referenced with `image`. A project without a screenshot gets a generated tile tinted by its `accent` color.
+Project pictures and films go in `public/work/` and `public/previews/`, and are referenced with `image` and `film`.
 
 ## Details
 
