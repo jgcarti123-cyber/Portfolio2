@@ -16,7 +16,7 @@ export function Aiva({ project }: { project: Project }) {
         <p className="meta">
           {project.role}, {project.year}. Building it now.
         </p>
-        <p className="lead">Agent that works on real hardware.</p>
+        <p className="lead">Agents that work on real hardware.</p>
         <p>
           From requirement to tested result, in one conversation. <b>25+</b> engineers use it.
         </p>

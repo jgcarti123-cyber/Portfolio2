@@ -70,14 +70,15 @@ export const featured: Project[] = [
   {
     slug: "prim-pets",
     title: "Prim Pets",
-    tagline: "Concierge AI for pet care",
+    tagline: "An AI concierge and personal assistant for your pet",
     year: "2026",
     role: "Personal",
     link: { href: "https://whoof-chatbot-nict.vercel.app" },
     image: "/work/prim-pets-site.jpg",
     stack: ["Node.js", "PostgreSQL", "Hybrid RAG", "Render"],
     points: [
-      "An AI assistant for pet owners, answering questions from a knowledge base of 200+ veterinary documents using hybrid vector + keyword search.",
+      "It understands how they’re doing in real time, and acts on it.",
+      "Answers come from a knowledge base of 200+ veterinary documents, using hybrid vector + keyword search.",
       "Persistent memory remembers each pet's history across conversations without reprocessing past chats.",
       "Concierge features like vet booking drafts and nearby-place recommendations, grounded in verified data.",
       "Hardened in production: fixed a stored-XSS bug, added rate limiting, and resolved an out-of-memory crash under load.",
