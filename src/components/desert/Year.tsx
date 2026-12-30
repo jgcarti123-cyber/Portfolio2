@@ -5,7 +5,7 @@ import { openSheet } from "@/lib/desert/sheet";
 import { year, type Peak } from "@/lib/desert/sketches";
 import { PHONE } from "@/lib/desert/views";
 import { weekText, type WeekYear } from "@/lib/weeks";
-import { useDrawing } from "./Sketch";
+import { useDrawing } from "./useDrawing";
 
 /** GitHub as a ridge: a dune for every week. Pointing at one says which week it was and what was in it. */
 export function Year({ weeks, total, since, months }: WeekYear) {
@@ -19,7 +19,11 @@ export function Year({ weeks, total, since, months }: WeekYear) {
     const phone = sheet.W < PHONE;
     // The first dune starts a little inside the page's margin.
     const margin = phone ? 18 : 48;
-    const peaks = year(sheet, weeks.map((w) => w.count), margin);
+    const peaks = year(
+      sheet,
+      weeks.map((w) => w.count),
+      margin,
+    );
     setRidge({ peaks, phone });
   });
 
@@ -37,7 +41,7 @@ export function Year({ weeks, total, since, months }: WeekYear) {
   const count = `${total.toLocaleString("en-US")} contributions`;
 
   return (
-    <section className="year" aria-labelledby="year" data-ground="graph">
+    <section className="year" aria-labelledby="year" data-part="GitHub">
       <div className="words">
         <h2 id="year">
           {count}

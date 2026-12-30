@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SpeakerSimpleHighIcon, SpeakerSimpleSlashIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Project } from "@/data/site";
-import { calm } from "@/lib/desert/companion";
+import { calm } from "@/lib/desert/calm";
 
 /**
  * A project's film. A short silent loop plays while it is in view (never for anyone who asked for less motion), and

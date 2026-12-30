@@ -1,21 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Host_Grotesk, Inter } from "next/font/google";
+import { Geist_Mono, Host_Grotesk } from "next/font/google";
 import { ClickSound } from "@/components/ClickSound";
-import { EdgeFades } from "@/components/EdgeFades";
-import { GiantHeader } from "@/components/Header";
-import { InnerPages } from "@/components/InnerPages";
 import { Mascot } from "@/components/Mascot";
 import { OwnerHeartbeat } from "@/components/OwnerHeartbeat";
 import { profile } from "@/data/site";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-// The big-word tabs and the segmented control (after things.bharadwhat.com), and everything on the home page.
+// Everything that is written on the site.
 const grotesk = Host_Grotesk({
   subsets: ["latin"],
   weight: "variable",
@@ -23,11 +14,12 @@ const grotesk = Host_Grotesk({
   display: "swap",
 });
 
-// The blog's labels, tree and share links (after claude.dev).
+// Code in a post. Only fetched where there is some.
 const mono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 // J, the footballer mascot, is switched off for now. His code stays in components/Mascot.tsx; set this back to
@@ -51,16 +43,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${grotesk.variable} ${mono.variable}`}>
+    <html lang="en" className={`${grotesk.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-background text-foreground">
         <ClickSound />
         <OwnerHeartbeat />
-        <EdgeFades />
         <div id="site" className="bg-background">
-          {/* The home page draws its own top. */}
-          <InnerPages>
-            <GiantHeader />
-          </InnerPages>
           {children}
         </div>
         {SHOW_MASCOT && <Mascot />}

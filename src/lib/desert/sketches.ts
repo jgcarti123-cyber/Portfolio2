@@ -1,8 +1,7 @@
-// The small drawings down the page: things in pencil, sand in pastel. Each draws into a sheet that already has the
-// canvas's size and pixel ratio applied.
+// The GitHub year in pastel. It is drawn into a sheet that already has the canvas's size and pixel ratio applied.
 import type { Light, Rgb } from "./light";
 import { clamp, noise } from "./math";
-import { pen, type Ctx } from "./pencil";
+import type { Ctx } from "./pencil";
 import { mix, rub, sandAt, step, tooth as paper } from "./rubbed";
 
 export type Sheet = Light & { c: Ctx; W: number; H: number };
@@ -64,12 +63,4 @@ export function year({ c, W, H, sun, sand }: Sheet, weeks: number[], margin: num
   });
   c.drawImage(picture, 0, 0, W, H);
   return peaks.map(({ x, h }) => ({ x, y: base - h }));
-}
-
-/** A pencil underline for links. */
-export function underline({ c, W, ink }: Sheet) {
-  const seed = W * 0.37;
-  c.strokeStyle = ink;
-  pen(c, [[1, 3], [W * 0.5, 2.4], [W - 2, 3.2]], { width: 1.1, seed, wobble: 0.7 });
-  pen(c, [[W * 0.16, 5.6], [W * 0.92, 5.2]], { width: 0.8, seed: seed + 4, alpha: 0.6, wobble: 0.6, twice: false });
 }

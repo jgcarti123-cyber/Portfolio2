@@ -13,7 +13,7 @@ function total(seconds: number) {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Spotify-style playlist header: cover, big title, stats and top tracks on the cover's own colour. */
+/** A playlist the way Spotify shows it: cover, title, how long it is and its first songs, on the cover's own colour. */
 export function PlaylistCard({ link }: { link: ShelfLink }) {
   const p = link.playlist!;
   const cover = link.image ?? link.avatar;
@@ -27,7 +27,7 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
       rel="noreferrer"
       aria-label={`${link.name}, Spotify playlist by ${p.owner}, ${p.songs} songs`}
       data-pulse
-      className="group relative block h-full overflow-hidden rounded-xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_16px_40px_-20px_rgb(0_0_0/0.6)] outline-none transition-transform duration-300 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-neutral-400 active:scale-[0.995]"
+      className="group relative block h-full overflow-hidden text-white"
       style={{ background: `linear-gradient(180deg, ${rgb(p.color)} 0%, ${rgb(p.tint)} 62%, #121212 140%)` }}
     >
       {/* Soft light from the top right, so the colour doesn't read flat. */}
@@ -37,7 +37,7 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
         style={{ background: "radial-gradient(90% 70% at 100% 0%, rgb(255 255 255 / 0.10), transparent 60%)" }}
       />
 
-      <div className="relative flex items-end gap-3.5 p-3.5">
+      <div className="relative flex items-center gap-3.5 p-3.5">
         <div className="relative isolate size-[76px] shrink-0 sm:size-[84px]">
           {/* The cover, blurred, as a glow behind itself. */}
           {cover && (
@@ -62,14 +62,9 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
           </span>
         </div>
 
-        <div className="min-w-0 flex-1 pb-1">
-          <p className="text-[10px] font-medium uppercase tracking-wider" style={subdued}>
-            Public Playlist
-          </p>
-          <h3 className="mt-0.5 truncate pb-0.5 text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[28px]">
-            {link.name}
-          </h3>
-          <p className="mt-1 text-[11px]" style={subdued}>
+        <div className="min-w-0 flex-1">
+          <h3>{link.name}</h3>
+          <p className="text-xs" style={subdued}>
             <span className="font-semibold text-white">{p.owner}</span>
             <span className="hidden sm:inline"> • </span>
             <span className="block whitespace-nowrap sm:inline">
@@ -79,7 +74,7 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
         </div>
       </div>
 
-      <ol className="relative border-t border-white/10 px-3.5 py-2">
+      <ol className="relative px-3.5 pb-3 pt-0.5">
         {p.tracks.map((t, i) => (
           <li key={t.title} className="grid grid-cols-[0.875rem_1fr_auto] items-baseline gap-2 py-[3px] text-xs">
             <span className="text-[11px] tabular-nums" style={subdued}>

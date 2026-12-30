@@ -23,10 +23,9 @@ test("colours are read and written alike", () => {
 });
 
 test("the light comes from above, on the left", () => {
-  for (const [x, y, z] of [LIGHT.sun, LIGHT.low]) {
-    assert.ok(x < 0 && y > 0.5);
-    assert.ok(Math.abs(Math.hypot(x, y, z) - 1) < 1e-9);
-  }
+  const [x, y, z] = LIGHT.sun;
+  assert.ok(x < 0 && y > 0.5);
+  assert.ok(Math.abs(Math.hypot(x, y, z) - 1) < 1e-9);
 });
 
 test("no page has a dark side", () => {

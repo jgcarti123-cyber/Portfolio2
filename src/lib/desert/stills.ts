@@ -3,7 +3,7 @@
 import { Sand, type View } from "./sand";
 
 /** Pictures of the desert for browsers that can't draw it (public/desert/still-*.webp). */
-export type Still = "dunes" | "dunes-phone" | "dial" | "oasis" | "market" | "close";
+export type Still = "dunes" | "dunes-phone" | "oasis" | "close" | "shelf" | "skills" | "blog";
 
 let painter: Sand | null | undefined;
 
@@ -45,15 +45,16 @@ export async function showPicture(cv: HTMLCanvasElement, name: Still) {
   c.drawImage(img, (W - w) / 2, 0, w, H);
 }
 
-/** Draws a piece of desert into an ordinary canvas. Returns the canvas to draw on, over the sand. */
+/** Draws a piece of desert into an ordinary canvas. False where only the ready-made picture could be shown. */
 export async function paintStill(cv: HTMLCanvasElement, name: Still, view: View) {
   if (painter?.lost) painter = undefined;
   if (painter === undefined) painter = Sand.on(document.createElement("canvas"));
-  if (!painter) await showPicture(cv, name);
-  else {
-    painter.lay(view, screenScale());
-    painter.show(0.1, 3.3);
-    open2d(cv).drawImage(painter.canvas, 0, 0, cv.clientWidth, cv.clientHeight);
+  if (!painter) {
+    await showPicture(cv, name);
+    return false;
   }
-  return cv.getContext("2d")!;
+  painter.lay(view, screenScale());
+  painter.show(0.1, 3.3);
+  open2d(cv).drawImage(painter.canvas, 0, 0, cv.clientWidth, cv.clientHeight);
+  return true;
 }

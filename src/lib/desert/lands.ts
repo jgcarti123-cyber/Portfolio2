@@ -112,15 +112,20 @@ export const SEAS = kind(
   ],
 );
 
-/** The end of the page: one great peak, over the last word. */
+/** The end of the page: the long back of one dune, with the light behind it, that comes down to the last word. */
 export const CLOSE: Land = {
-  look: PEAKS[0].look,
+  look: {
+    ...{ taper: 1, roll: 0, hollow: 1.35, soft: 2.5, lean: 0.1, climb: 0.02 },
+    ...{ sun: unit(0.5, 0.42, 0.42), lamp: 0, high: 80, glow: 0.8, haze: 0.25 },
+  },
   dunes: [
-    ...star(0, 230, 42, 140, 66, -8, 1.2),
-    ...star(210, 370, 30, 120, 60, -10, 2),
-    ...star(-210, 370, 30, 120, 60, 20, 0.4),
+    [-74, 172, 46, 34, 118, 66, 74, 9, 0.034, 0.4],
+    [120, 330, 60, 26, 130, 80, 70, 14, 0.04, 2],
   ],
 };
+
+/** The low dunes over the other pages, a different kind for each. */
+export const LOW = { shelf: SEAS[0], skills: PEAKS[1], blog: VALLEYS[1] };
 
 /** The same land seen in a mirror, with the sun on the other side. */
 export const mirrored = ({ look, dunes }: Land): Land => ({

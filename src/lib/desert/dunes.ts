@@ -60,6 +60,16 @@ export function lay(dunes: Dune[]): Field {
   return field;
 }
 
+/** Places along the crest of a dune, between two parts of its half length: -1 is its near end, 1 its far one. */
+export function crest([x, z, turn, , half, , , bend, pace, phase]: Dune, from: number, to: number, n = 9) {
+  const a = (turn * Math.PI) / 180;
+  return Array.from({ length: n }, (_, i): [x: number, z: number] => {
+    const v = lerp(from, to, i / (n - 1)) * half;
+    const u = bend * Math.sin(pace * v + phase);
+    return [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)];
+  });
+}
+
 /** Where the land starts to climb. */
 export const FOOT = 90;
 const climb = (cut: Cut, z: number) => {

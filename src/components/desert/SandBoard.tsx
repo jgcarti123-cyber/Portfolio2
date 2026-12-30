@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { COLS, landingRow, type Board, type Player } from "@/lib/connect4";
 import { CoinShow, type Match } from "@/lib/desert/coins";
-import { useDrawing } from "./Sketch";
+import { useDrawing } from "./useDrawing";
 
 /**
  * The Connect 4 board, standing in the sand. The mouse, or a finger slid along it, moves the held coin, and pressing
@@ -95,6 +95,7 @@ export function SandBoard({
 /** What is in a column, bottom to top, for anyone who can't see the drawing. */
 function describe(board: Board, col: number, me: Player) {
   const held: string[] = [];
-  for (let i = board.length - COLS + col; i >= 0; i -= COLS) if (board[i]) held.push(board[i] === me ? "yours" : "theirs");
+  for (let i = board.length - COLS + col; i >= 0; i -= COLS)
+    if (board[i]) held.push(board[i] === me ? "yours" : "theirs");
   return held.length ? `From the bottom: ${held.join(", ")}` : "Empty";
 }

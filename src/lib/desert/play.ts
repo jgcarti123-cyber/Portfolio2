@@ -2,8 +2,8 @@
 // scene when it is touched.
 import { playNote } from "@/lib/sound";
 import { chase } from "./chase";
-import { calm } from "./companion";
-import { HEADROOM, sheetLie } from "./places";
+import { calm } from "./calm";
+import { HEADROOM, sheetLie } from "./oasis";
 import type { Stage } from "./scene";
 import { open2d } from "./stills";
 import { PHONE } from "./views";
@@ -49,7 +49,7 @@ export class Play {
 
   private stage(): Stage {
     const { clientWidth: W, clientHeight: H } = this.life;
-    return { W, H, phone: W < PHONE, lie: sheetLie("oasis", W) };
+    return { W, H, phone: W < PHONE, lie: sheetLie(W) };
   }
 
   /** A touch, in px from the top left of the place. Without one, it is somewhere in the middle. */

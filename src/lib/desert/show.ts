@@ -1,13 +1,12 @@
 // The desert at the top of the page. It lies still for a few seconds, then the wind comes up and carries the sand
-// off into another landscape. Two sheets lie on top of each other: the sand, and the words in ink.
+// off into another landscape.
+import { calm } from "./calm";
 import { EYE, type Eye } from "./dunes";
 import { between, fitted, type Land, wander } from "./lands";
-import { INK } from "./light";
 import { lerp } from "./math";
 import { Sand } from "./sand";
-import { open2d, screenScale, showPicture } from "./stills";
+import { screenScale, showPicture } from "./stills";
 import { heroView, PHONE } from "./views";
-import { Words, type WordLink } from "./words";
 
 /** How long the dunes lie still, and how long the wind takes to move them. The first wind comes sooner. */
 const REST = 4200;
@@ -20,21 +19,20 @@ const METRES = 18;
 /** How far the ground's own swells drift each time. */
 const DRIFT = 0.48;
 
+/** How much closer the dunes come before the rest of the page has covered them. */
+const NEAREST = 1.75;
+
 /** How many landscapes' worth of wind there has been since the reader arrived. Kept while they visit other pages. */
 let blown = 0;
 /** The landscapes on the way, which are different for every reader. */
 const way = wander();
 
 export type Shown = {
-  /** Where the words are, so the real links can lie on top. */
-  words: WordLink[];
   /** How far the wind has carried the dunes, or null if they can't be moved here. */
   metres: number | null;
   /** The reader has asked for less motion, so the wind waits until it is sent. */
   calm: boolean;
 };
-
-type Sheets = Record<"sand" | "ink", HTMLCanvasElement>;
 
 export class DuneShow {
   private sand: Sand | null;
@@ -42,7 +40,11 @@ export class DuneShow {
   private edge = 0;
   /** The landscapes, made to fit this sheet. */
   private lands: Land[] = [];
-  private words: Words | null = null;
+  /**
+   * Scrolling brings the dunes closer (see .hero in desert.css). They are drawn finer by as much, a quarter at a time,
+   * so they are as sharp from near by.
+   */
+  private near = 1;
 
   /** Where the wind started from, while it blows. */
   private from: number | null = null;
@@ -69,29 +71,30 @@ export class DuneShow {
   private sized: ResizeObserver;
 
   constructor(
-    private sheets: Sheets,
-    private family: string,
-    /** Called when something lying over the drawing has to move with it. */
+    private canvas: HTMLCanvasElement,
+    /** Called when there is something new to say about them. */
     private tell: (shown: Shown) => void,
   ) {
-    this.sand = Sand.on(sheets.sand);
-    sheets.sand.addEventListener("webglcontextlost", this.onLost);
-    sheets.sand.addEventListener("webglcontextrestored", this.onRestored);
+    this.sand = Sand.on(canvas);
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onRestored);
     this.watch = new IntersectionObserver((entries) => {
       this.seen = entries[entries.length - 1].isIntersecting;
+      this.come();
       this.run();
     });
-    this.watch.observe(sheets.ink);
+    // Where the dunes would be, for they stay a little behind when the page is scrolled over them.
+    this.watch.observe(canvas.parentElement!);
     this.sized = new ResizeObserver(() => {
-      const { clientWidth: W, clientHeight: H } = sheets.ink;
+      const { clientWidth: W, clientHeight: H } = canvas;
       if (!W || (W === this.eye.W && H === this.eye.H)) return;
       const view = heroView(W, H);
       [this.eye, this.edge, this.lands] = [view.eye, view.edge, []];
-      this.words = new Words(view.words, this.eye, family);
       this.redo();
     });
-    this.sized.observe(sheets.ink);
+    this.sized.observe(canvas);
     document.addEventListener("visibilitychange", this.run);
+    window.addEventListener("scroll", this.come, { passive: true });
   }
 
   leave() {
@@ -99,8 +102,9 @@ export class DuneShow {
     this.watch.disconnect();
     this.sized.disconnect();
     document.removeEventListener("visibilitychange", this.run);
-    this.sheets.sand.removeEventListener("webglcontextlost", this.onLost);
-    this.sheets.sand.removeEventListener("webglcontextrestored", this.onRestored);
+    window.removeEventListener("scroll", this.come);
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
     cancelAnimationFrame(this.frame);
     // Only once the page has really gone: React may be about to use the same canvas again.
     const { sand } = this;
@@ -112,7 +116,7 @@ export class DuneShow {
   /** Sends the wind now. */
   blow = () => {
     if (!this.sand || this.from !== null) return;
-    if (this.calm) {
+    if (calm()) {
       blown += 1;
       return this.redo();
     }
@@ -121,9 +125,15 @@ export class DuneShow {
     this.run();
   };
 
-  private get calm() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
+  /** The page has been scrolled. */
+  private come = () => {
+    if (!this.seen) return;
+    const { a: scale } = new DOMMatrix(getComputedStyle(this.canvas).transform);
+    const near = Math.min(NEAREST, Math.ceil((scale - 0.02) * 4) / 4);
+    if (near === this.near) return;
+    this.near = near;
+    this.redo();
+  };
 
   private onLost = (e: Event) => {
     e.preventDefault();
@@ -131,7 +141,7 @@ export class DuneShow {
     this.frame = 0;
   };
   private onRestored = () => {
-    this.sand = Sand.on(this.sheets.sand);
+    this.sand = Sand.on(this.canvas);
     this.redo();
   };
 
@@ -142,18 +152,18 @@ export class DuneShow {
   };
 
   private run = () => {
-    if (this.frame || this.left || !this.words || !this.seen || document.visibilityState !== "visible") return;
+    if (this.frame || this.left || !this.eye.W || !this.seen || document.visibilityState !== "visible") return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.step);
   };
 
   private step = (now: number) => {
     this.frame = 0;
-    if (this.left || !this.words || !this.seen || document.visibilityState !== "visible") return;
+    if (this.left || !this.seen || document.visibilityState !== "visible") return;
     const dt = Math.min(60, now - this.last);
     this.last = now;
     this.clock += dt / 1000;
-    const moves = this.sand && !this.calm;
+    const moves = this.sand && !calm();
 
     const metres = Math.round(blown * METRES);
     const blowing = this.from !== null;
@@ -203,23 +213,20 @@ export class DuneShow {
           ...between(this.land(k), this.land(k + 1), blown - k),
           eye: this.eye,
           edge: this.edge,
-          words: this.words!,
           drift: blown * DRIFT,
           gust: (this.gust - BREEZE) / (1 - BREEZE),
           clock: this.clock,
         },
-        screenScale(),
+        screenScale() * this.near,
       );
       this.sand.show(this.gust, this.clock);
-    } else showPicture(this.sheets.sand, this.eye.W < PHONE ? "dunes-phone" : "dunes");
-    this.words!.draw(open2d(this.sheets.ink), INK, screenScale(), blown * DRIFT);
+    } else void showPicture(this.canvas, this.eye.W < PHONE ? "dunes-phone" : "dunes");
   }
 
   private report() {
     this.tell({
-      words: this.words!.links(blown * DRIFT),
       metres: this.sand ? Math.round(blown * METRES) : null,
-      calm: this.calm,
+      calm: calm(),
     });
   }
 }

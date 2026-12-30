@@ -13,12 +13,3 @@ export function openSheet(cv: HTMLCanvasElement): Sheet | null {
   c.lineCap = c.lineJoin = "round";
   return { c, W, H, ...LIGHT };
 }
-
-/** The Host Grotesk that next/font loaded, by the name it was given, once it is ready to draw with. */
-export async function wordFont() {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-grotesk").trim() || "sans-serif";
-  try {
-    await document.fonts.load(`600 100px ${family}`);
-  } catch {}
-  return family;
-}

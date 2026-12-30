@@ -4,24 +4,6 @@ import { clamp, lerp, noise, rng, TAU } from "./math";
 export type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
 
-/** Letters sit a little tighter than the font's own spacing, in em. */
-const TRACKING = -0.04;
-const wordFont = (px: number, family: string) => `600 ${px}px ${family}`;
-
-export function wordWidth(c: Ctx, text: string, px: number, family: string) {
-  c.font = wordFont(px, family);
-  return c.measureText(text).width + text.length * TRACKING * px;
-}
-
-/** Sets a word letter by letter (keeping its kerning), since Safari has no letter-spacing on canvas. */
-export function fillWord(c: Ctx, text: string, x: number, y: number, px: number, family: string) {
-  c.font = wordFont(px, family);
-  for (let i = 0; i < text.length; i++) {
-    const before = c.measureText(text.slice(0, i + 1)).width - c.measureText(text[i]).width;
-    c.fillText(text[i], x + before + i * TRACKING * px, y);
-  }
-}
-
 let grain: HTMLCanvasElement | null = null;
 
 /** Rubs the paper's tooth out of whatever has been drawn so far. */

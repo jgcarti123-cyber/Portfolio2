@@ -6,7 +6,6 @@ import type { Scape } from "./lands";
 import { LIGHT } from "./light";
 import { rng } from "./math";
 import { COPY_FRAGMENT, GRAIN_FRAGMENT, GRAIN_VERTEX, LAND_FRAGMENT, LAND_VERTEX, QUAD_VERTEX, ROWS } from "./shaders";
-import type { Words } from "./words";
 
 export type View = Scape & {
   eye: Eye;
@@ -17,7 +16,6 @@ export type View = Scape & {
   /** How hard the wind blows sheets of sand over the ground, 0 to 1. */
   gust?: number;
   clock?: number;
-  words?: Words;
 };
 
 const COLS = 400;
@@ -45,8 +43,6 @@ export class Sand {
   private frame: WebGLFramebuffer;
   private picture: WebGLTexture | null = null;
   private depth: WebGLTexture | null = null;
-  private mask: WebGLTexture;
-  private masked: Words | null = null;
   private view: View | null = null;
   private scale = 1;
   private size = "";
@@ -73,19 +69,18 @@ export class Sand {
     const R = rng(7);
     this.dust = points(gl, Float32Array.from({ length: GRAINS * 4 }, R), 4);
     this.frame = gl.createFramebuffer()!;
-    this.mask = this.texture(gl.LINEAR);
   }
 
   get lost() {
     return this.gl.isContextLost();
   }
 
-  private texture(filter: number) {
+  private texture() {
     const { gl } = this;
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
@@ -100,9 +95,9 @@ export class Sand {
     canvas.height = h;
     gl.deleteTexture(this.picture);
     gl.deleteTexture(this.depth);
-    this.picture = this.texture(gl.NEAREST);
+    this.picture = this.texture();
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
-    this.depth = this.texture(gl.NEAREST);
+    this.depth = this.texture();
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.picture, 0);
@@ -129,7 +124,6 @@ export class Sand {
     gl.uniform2f(at("uGlow"), v.look.glow, v.look.haze);
     gl.uniform1f(at("uLamp"), v.look.lamp);
     gl.uniform3fv(at("uLight"), v.look.sun);
-    gl.uniform3fv(at("uLow"), LIGHT.low);
     gl.uniform1f(at("uScale"), this.scale);
     gl.uniform1f(at("uEdge"), v.edge);
     gl.uniform1f(at("uGust"), gust);
@@ -144,11 +138,6 @@ export class Sand {
     this.fit(Math.round(v.eye.W * scale), Math.round(v.eye.H * scale));
     this.scale = scale;
     this.view = v;
-    if (v.words && this.masked !== v.words) {
-      gl.bindTexture(gl.TEXTURE_2D, this.mask);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v.words.mask());
-      this.masked = v.words;
-    }
     const gust = v.gust ?? 0;
     const clock = v.clock ?? 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame);
@@ -160,21 +149,6 @@ export class Sand {
 
     gl.enable(gl.DEPTH_TEST);
     this.use(this.land, v, gust, clock);
-    const words = v.words?.stand(v.drift ?? 0) ?? [];
-    gl.uniform1i(this.land.at("uWords"), words.length);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.mask);
-    gl.uniform1i(this.land.at("uMask"), 0);
-    if (words.length) {
-      gl.uniform4fv(
-        this.land.at("uWord"),
-        words.flatMap((w) => [w.x0, w.x1, w.y0, w.size * 0.95]),
-      );
-      gl.uniform2fv(
-        this.land.at("uWordAt"),
-        words.flatMap((w) => [w.z, w.share]),
-      );
-    }
     gl.bindVertexArray(this.sheet.vao);
     gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_INT, 0);
   }

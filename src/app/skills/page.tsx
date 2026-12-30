@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { FileText } from "@phosphor-icons/react/dist/ssr";
-import { delay, SectionLabel, stagger } from "@/components/Section";
+import { NamedPage } from "@/components/desert/Inside";
+import { LeadsAway } from "@/components/desert/LeadsAway";
 import { skillGroups, type Skill } from "@/data/skills";
 
 export const metadata: Metadata = {
@@ -8,81 +8,48 @@ export const metadata: Metadata = {
   description: "Agent skills I use for AI engineering and full-stack work.",
 };
 
-function SkillRow({ skill, style }: { skill: Skill; style: React.CSSProperties }) {
-  const external = skill.href.startsWith("http");
+const FOR_AGENTS: Skill = {
+  name: "llms.txt is set up",
+  description: "Structured context at /llms.txt",
+  href: "/llms.txt",
+};
+
+function Group({ label, skills }: { label: string; skills: Skill[] }) {
   return (
-    <a
-      href={skill.href}
-      {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="fade-in group -mx-3 flex gap-3 rounded-lg px-3 py-2 outline-none transition-all duration-150 hover:bg-neutral-100 focus-visible:bg-neutral-100 active:scale-[0.98]"
-      style={style}
-    >
-      <FileText
-        size={16}
-        weight="bold"
-        className="mt-0.5 shrink-0 text-neutral-400 transition-colors group-hover:text-neutral-700"
-      />
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium leading-5 text-foreground">
-          {skill.name.startsWith("/") || skill.name.includes(".") ? skill.name : `/${skill.name}`}
-        </span>
-        <span className="block text-sm leading-5 text-neutral-500">
-          {skill.description}
-        </span>
-      </span>
-    </a>
+    <section>
+      <h2>{label}</h2>
+      <ul>
+        {skills.map(({ name, description, href }) => (
+          <li key={name}>
+            <a href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+              <h3>
+                <LeadsAway name={name.includes(".") ? name : `/${name}`} />
+              </h3>
+              <p>{description}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export default function SkillsPage() {
-  const next = stagger(100);
-
-  const forAgents: Skill = {
-    name: "llms.txt is set up",
-    description: "Structured context at /llms.txt",
-    href: "/llms.txt",
-  };
-
   const column = (side: "left" | "right") =>
-    skillGroups
-      .filter((g) => g.column === side)
-      .map((g) => (
-        <section key={g.label} className="mb-10">
-          <SectionLabel style={delay(next())}>{g.label}</SectionLabel>
-          <div className="mt-4 flex flex-col gap-1">
-            {g.skills.map((s) => (
-              <SkillRow key={s.name} skill={s} style={delay(next())} />
-            ))}
-          </div>
-        </section>
-      ));
-
+    skillGroups.filter((g) => g.column === side).map((g) => <Group key={g.label} {...g} />);
   return (
-    <div className="group/page">
-      <main className="mx-auto max-w-[900px] px-5 pb-32 pt-10 sm:px-8">
-        <div className="flex flex-col desktop:mx-auto desktop:grid desktop:w-fit desktop:grid-cols-[320px_320px] desktop:gap-x-16">
-          <div>
-            <p
-              className="fade-in mb-10 text-sm leading-5 text-neutral-500"
-              style={delay(50)}
-            >
-              Skills are small instruction packs that teach coding agents how to do one thing well.
-              These are the ones I reach for when building AI systems and full-stack apps.
-            </p>
-            {column("left")}
-            <section className="mb-10">
-              <SectionLabel style={delay(next())}>For Agents</SectionLabel>
-              <div className="mt-4">
-                <SkillRow skill={forAgents} style={delay(next())} />
-              </div>
-            </section>
-          </div>
-
-          <div>
-            {column("right")}
-          </div>
+    <NamedPage
+      at="Skills"
+      dunes="skills"
+      about="Small instruction packs that teach coding agents to do one thing well."
+    >
+      <div className="packs">
+        <div>
+          {column("left")}
+          <Group label="For Agents" skills={[FOR_AGENTS]} />
         </div>
-      </main>
-    </div>
+        <div>{column("right")}</div>
+      </div>
+    </NamedPage>
   );
 }

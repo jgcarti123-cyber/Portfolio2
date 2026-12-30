@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
-import { openSheet } from "@/lib/desert/sheet";
-import type { Sheet } from "@/lib/desert/sketches";
+import { useEffect, useEffectEvent, type RefObject } from "react";
 
 /** Keeps a drawing up to date: it is made when it comes near the window, and made again when its size changes. */
 export function useDrawing(ref: RefObject<HTMLCanvasElement | null>, draw: () => void) {
@@ -36,28 +34,4 @@ export function useDrawing(ref: RefObject<HTMLCanvasElement | null>, draw: () =>
       sized.disconnect();
     };
   }, [ref]);
-}
-
-/** One small pencil drawing. Its box is set in desert.css; with a label it counts as a picture, else as decoration. */
-export function Sketch({
-  draw,
-  className,
-  label,
-}: {
-  draw: (sheet: Sheet) => void;
-  className?: string;
-  label?: string;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useDrawing(ref, () => {
-    const sheet = ref.current && openSheet(ref.current);
-    if (sheet) draw(sheet);
-  });
-  return (
-    <canvas
-      ref={ref}
-      className={className}
-      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-    />
-  );
 }

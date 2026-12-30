@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { calm } from "@/lib/desert/companion";
+import { calm } from "@/lib/desert/calm";
 import { idea } from "@/lib/desert/ideas";
 import { clamp } from "@/lib/desert/math";
 import { openSheet } from "@/lib/desert/sheet";
-import { useDrawing } from "./Sketch";
+import { useDrawing } from "./useDrawing";
 
 /** What AIVA is made of. Each has its drawing, in the same order, in lib/desert/ideas.ts. */
 const IDEAS: [name: string, line: ReactNode][] = [

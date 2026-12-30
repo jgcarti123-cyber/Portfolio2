@@ -108,9 +108,8 @@ void main(){ q=a; gl_Position=vec4(a*2.-1.,1.,1.); }`;
 
 export const LAND_FRAGMENT = `${HEAD}
 in vec2 p; in float shade; out vec4 o;
-uniform vec3 uLow; uniform vec2 uGlow; // the light thrown back into the shade, the haze
+uniform vec2 uGlow; // the light thrown back into the shade, the haze
 uniform float uGust, uClock;
-uniform sampler2D uMask; uniform int uWords; uniform vec4 uWord[4]; uniform vec2 uWordAt[4];
 ${VIEW}${FIELD}${PASTEL}
 void main(){
   paper();
@@ -136,19 +135,11 @@ void main(){
   vec3 flat_=mix(uCoral,uPeach,smoothstep(.55,1.1,tone+grain*.3+(noise(p*.05)-.5)*.5));
   flat_=mix(mix(uViolet,uRose,uGlow.x*.6),flat_,smoothstep(.2,.5,tone));
   c=mix(flat_,c,smoothstep(0.,7.,best+grain*2.5+(noise(p*.08)-.5)*3.));
-  // Warmer underfoot, so the words stand clear of it.
+  // Warmer underfoot.
   c=mix(c,uPeach,smoothstep(135.,70.,p.y)*.55*smoothstep(.3,.6,tone));
   // A thin line of light along every crest, like a knife's edge.
   c=mix(c,uCream,smoothstep(1.5,.3,abs(mine.y)*uEye.x/p.y)*smoothstep(2.,7.,mine.w)*(.67+grain*.45));
 
-  // The page's words throw shadows.
-  float word=0.;
-  for(int i=0;i<uWords;i++){
-    float q=(uWordAt[i].x-p.y)/uLow.z; if(q<=0.||q>60.) continue;
-    vec2 m=vec2((p.x+uLow.x*q-uWord[i].x)/(uWord[i].y-uWord[i].x),(h+uLow.y*q-uWord[i].z)/uWord[i].w);
-    if(m.x>0.&&m.x<1.&&m.y>-.3&&m.y<.95) word=max(word,texture(uMask,vec2(m.x*uWordAt[i].y,(float(i)+.75-m.y*.62)/4.)).a);
-  }
-  c=mix(c,uViolet,word*.5);
   c=mix(c,uHaze,far*uGlow.y);
 
   // Ripples that follow the crests, then sheets of loose sand running over everything while the wind blows.

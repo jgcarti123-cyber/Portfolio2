@@ -1,28 +1,31 @@
-/* The home page: one sheet of paper with a small column of drawings and words down the middle.
+/* The home page: a desert drawn in pastel, and a sheet of paper with a small column of words that slides up over it.
    --paper, --pencil and --ember are the colours the drawings are made with too, in src/lib/desert/light.ts. */
-
-/* How far down the page has been read, for .trail. Registered so that it can be eased. */
-@property --lit {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
 
 .desert {
   --paper: #ffffff;
   --pencil: #101935;
   --ember: #ff5a3c;
-  /* The column, its inner margin, and where its second half starts (in line with "Shelf" in the drawing). */
+  /* For what matters less: the other pages, dates and small print. */
+  --soft: #6b7088;
+  /* The column, its inner margin, and where its second half starts. */
   --w: 800px;
   --m: 52px;
   --b: 372px;
+  /* Where the dunes start, how high they stand, and the paper above the row of pages. */
+  --sky: 78px;
+  --dunes: 262px;
+  --lip: 12px;
+  /* Between one part of the page and the next. */
+  --gap: 84px;
+  /* How far the page is scrolled when the row of pages reaches the top of the window. */
+  --stick: calc(var(--sky) + var(--dunes) + var(--lip));
 
   position: relative;
   overflow-x: clip;
   background: var(--paper);
   color: var(--pencil);
   font:
-    400 15px/1.5 var(--font-grotesk),
+    400 16px/1.5 var(--font-grotesk),
     system-ui,
     sans-serif;
   letter-spacing: -0.008em;
@@ -31,7 +34,7 @@
   main {
     max-width: var(--w);
     margin: 0 auto;
-    padding-top: 78px;
+    padding-top: var(--sky);
   }
   canvas {
     display: block;
@@ -46,46 +49,83 @@
     outline-offset: 5px;
     border-radius: 2px;
   }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.042em;
+  }
   h1 {
-    font-size: 24px;
-    line-height: 1.18;
-    font-weight: 500;
-    letter-spacing: -0.028em;
+    font-size: 60px;
+    line-height: 1;
+    letter-spacing: -0.05em;
   }
   h2,
   h3 {
-    font-size: 17px;
-    line-height: 1.3;
-    font-weight: 600;
-    letter-spacing: -0.018em;
+    font-size: 36px;
+  }
+  /* Leads away to the thing itself. */
+  .away {
+    display: inline;
+    width: 0.56em;
+    height: 0.56em;
+    margin-left: 0.2em;
+    vertical-align: 0.1em;
+    color: var(--ember);
+    transition: transform 0.35s var(--ease-out-soft);
+    a:is(:hover, :focus-visible) > & {
+      transform: translate(3px, -3px);
+    }
+  }
+  h2 + p,
+  h3 + p,
+  .meta + p {
+    margin-top: 18px;
+  }
+  p {
+    text-wrap: pretty;
   }
   b {
     font-weight: 600;
+  }
+  .meta {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  /* A round dot in the one bright colour, in place of the letter's own. */
+  .stop {
+    position: relative;
+    color: transparent;
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.07em;
+      bottom: 0.295em;
+      width: 0.17em;
+      height: 0.17em;
+      border-radius: 50%;
+      background: var(--ember);
+    }
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px 20px;
-    margin-top: 14px;
+    gap: 6px 20px;
+    margin-top: 18px;
   }
-  .pencil-link {
-    position: relative;
-    display: inline-block;
-    padding-bottom: 6px;
+  .text-link {
     font-weight: 500;
-    canvas {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 100%;
-      height: 8px;
-      transform-origin: 0 50%;
-      transition: transform 0.35s var(--ease-out-soft);
-    }
-    &:hover canvas {
-      transform: translateY(2px) scaleX(1.04);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+    text-underline-offset: 5px;
+    transition: text-decoration-color 0.25s;
+    &:hover {
+      text-decoration-color: currentColor;
     }
     &:disabled {
       opacity: 0.55;
@@ -134,58 +174,101 @@
     }
   }
 
-  /* ---- the dunes ---- */
+  /* ---- the dunes, and the paper that slides up over them ---- */
   .hero {
-    position: relative;
-    height: 300px;
-    /* The sand and the ink, one on top of the other. */
+    height: var(--dunes);
     > canvas {
-      position: absolute;
-      inset: 0;
       width: 100%;
       height: 100%;
+      transform-origin: 50% 62%;
     }
   }
-  /* The real links, lying exactly over the drawn words. Seen only when pointed at, in full pencil. */
-  .stone {
-    position: absolute;
-    z-index: 3;
-    left: var(--m);
-    top: 190px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    white-space: nowrap;
-    span {
-      display: block;
-      height: 100%;
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    /* A little more room for a thumb. */
-    &::after {
+  .sheet {
+    position: relative;
+    z-index: 2;
+    padding-top: var(--lip);
+    /* As wide as the window. The dunes fade out under its upper edge. */
+    &::before {
       content: "";
       position: absolute;
-      inset: -9px -5px;
+      z-index: -1;
+      inset: 0 calc(50% - 50vw);
+      background: linear-gradient(transparent, var(--paper) 64px);
     }
-    &:is(:hover, :focus-visible) span {
-      opacity: 0.94;
+  }
+
+  /* The pages, along the top of the sheet. Once there they stay at the top of the window, as a slim bar. */
+  .bar {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    margin: 0 var(--m);
+    /* What the row of pages measures its way to the right margin with. */
+    container-type: inline-size;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 calc(50% - 50vw);
+      background: var(--paper);
     }
-    &:focus-visible {
-      outline-offset: 2px;
+  }
+  .tabs {
+    /* How much smaller the pages are in the bar: 15px. */
+    --k: 0.625;
+    display: flex;
+    gap: 30px;
+    transform-origin: 0 50%;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.034em;
+    white-space: nowrap;
+    a {
+      position: relative;
+      color: var(--soft);
+      transition: color 0.25s;
+      /* A little more room for a thumb. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -16px -12px;
+      }
+      &:is([aria-current], :hover) {
+        color: var(--pencil);
+      }
+    }
+    /* Whichever is pointed at stands out alone. */
+    &:has(a:hover) a:not(:hover) {
+      color: var(--soft);
+    }
+  }
+  /* The name again, and the part of the page being read. Only in the bar. */
+  .here {
+    position: absolute;
+    left: 0;
+    display: flex;
+    gap: 9px;
+    visibility: hidden;
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    span {
+      color: var(--soft);
+      animation: turn-up 0.45s var(--ease-out-soft);
     }
   }
   /* How far the dunes have gone; pressing it sends the wind again. */
   .moved {
-    position: absolute;
-    z-index: 3;
-    right: var(--m);
-    bottom: -12px;
-    max-width: calc(100% - 2 * var(--m));
+    position: relative;
+    margin-left: auto;
     font-size: 12px;
     line-height: 1.35;
     text-align: right;
-    text-wrap: balance;
     font-variant-numeric: tabular-nums;
     &::after {
       content: "";
@@ -201,14 +284,22 @@
   .intro {
     display: grid;
     grid-template-columns: var(--b) 1fr;
-    margin-top: 46px;
+    margin-top: 44px;
     padding: 0 var(--m);
-  }
-  .who {
-    padding-top: 3px;
+    h1 {
+      grid-column: 1 / -1;
+      margin-bottom: 30px;
+    }
+    > p {
+      max-width: 320px;
+    }
+    .links {
+      margin-top: 2px;
+    }
   }
   .lately {
     display: flex;
+    align-self: start;
     gap: 0.32em;
     b {
       flex: 1;
@@ -219,87 +310,8 @@
   /* ---- work ---- */
   .work {
     position: relative;
-    margin-top: 34px;
+    margin-top: 84px;
     padding: 0 var(--m);
-    h2 {
-      margin-top: 26px;
-    }
-  }
-  /* The places between the projects. Heights match SHEETS in lib/desert/places.ts. */
-  .place {
-    position: relative;
-    width: calc(100% + 2 * var(--m));
-    margin: 0 calc(var(--m) * -1);
-    pointer-events: none;
-    /* Room above for what may rise out of it. Matches HEADROOM in lib/desert/places.ts. */
-    > canvas {
-      position: absolute;
-      top: -60px;
-      left: 0;
-      width: 100%;
-      height: calc(100% + 60px);
-    }
-  }
-  /* All of the oasis can be touched. */
-  .stir {
-    position: absolute;
-    inset: 0;
-    pointer-events: auto;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    &:focus-visible {
-      outline-offset: -5px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      display: none;
-    }
-  }
-  .oasis {
-    height: 256px;
-    margin-top: 28px;
-  }
-  /* The way from one place to the next, lit as far down as the page has been read. */
-  .trail {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    mask-image: linear-gradient(#000 calc(var(--lit) - 180px), transparent var(--lit));
-    transition: --lit 1.8s var(--ease-out-soft);
-  }
-  /* Whoever walks it. */
-  .beside {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 3;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .row {
-    position: relative;
-    height: 304px;
-  }
-  .about {
-    position: absolute;
-    p {
-      margin-top: 8px;
-    }
-    .meta {
-      margin-top: 1px;
-      font-size: 13px;
-    }
-    .narrow {
-      max-width: 214px;
-    }
-    h3 a {
-      font-weight: inherit;
-      &:hover {
-        color: var(--ember);
-      }
-    }
   }
   /* A picture in grey. It shows its own colours when pointed at. */
   .cut {
@@ -315,48 +327,29 @@
       transition: filter 0.5s;
     }
   }
-  /* The biggest of the projects: its court beside its name, its film right across, then what it is made of. */
+  /* The names of the projects say enough. */
+  #work {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* The biggest of the projects: what it is, its film, then what it is made of. */
   .aiva {
     display: grid;
-    grid-template: auto 1fr / var(--b) 1fr;
-    margin: 44px 0 60px;
-    h2 {
-      margin: 0;
-    }
-    .dial {
-      grid-row: 2;
-      align-self: end;
-      width: 380px;
-      height: 168px;
-    }
-    .say {
-      grid-area: 1 / 2 / span 2;
-      p {
+    grid-template-columns: var(--b) 1fr;
+    .lead {
+      font-size: 19.5px;
+      line-height: 1.25;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      + p {
         margin-top: 8px;
-      }
-      h3 {
-        font-size: 34px;
-        line-height: 1;
-        letter-spacing: -0.035em;
-      }
-      .meta {
-        font-size: 13px;
-      }
-      .lead {
-        margin-top: 16px;
-        font-size: 19px;
-        line-height: 1.35;
-        letter-spacing: -0.018em;
       }
     }
   }
   .film {
     position: relative;
     grid-column: 1 / -1;
-    justify-self: center;
-    width: 560px;
-    max-width: 100%;
-    margin-top: 26px;
+    margin-top: 36px;
     aspect-ratio: 16 / 9;
     .cut {
       inset: 0;
@@ -390,8 +383,8 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 38px 48px;
-    margin-top: 52px;
+    gap: 32px 48px;
+    margin-top: 48px;
     li {
       display: grid;
       grid-template-columns: 62px 1fr;
@@ -410,67 +403,85 @@
     p {
       margin-top: 4px;
       font-size: 14px;
-      line-height: 1.5;
       font-weight: 300;
       letter-spacing: 0;
       opacity: 0.78;
-      text-wrap: pretty;
     }
     b {
       font-weight: 500;
     }
   }
 
-  .prim {
-    height: 244px;
-    margin-top: 22px;
-    .about {
+  /* Goes with sheetLie() in lib/desert/oasis.ts. */
+  .oasis {
+    position: relative;
+    height: 256px;
+    margin: 76px calc(var(--m) * -1) 0;
+    pointer-events: none;
+    /* Room above for what may rise out of it. Matches HEADROOM there. */
+    > canvas {
+      position: absolute;
+      top: -60px;
       left: 0;
-      top: 0;
-    }
-    .cut {
-      left: var(--b);
-      right: 0;
-      top: 6px;
-      aspect-ratio: 16 / 10.6;
+      width: 100%;
+      height: calc(100% + 60px);
     }
   }
-  /* Its market beside it, as the court is beside AIVA. */
+  /* All of the oasis can be touched. */
+  .stir {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    &:focus-visible {
+      outline-offset: -5px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
+  }
+  .prim,
   .swiggy {
     display: grid;
     grid-template-columns: var(--b) 1fr;
-    align-items: center;
-    height: auto;
-    margin-top: 64px;
-    .market {
-      width: 380px;
-      height: 140px;
+  }
+  .prim {
+    margin-top: 36px;
+    p {
+      max-width: 290px;
     }
-    .about {
-      position: static;
-      grid-column: 2;
+    .cut {
+      position: relative;
+      align-self: start;
+      /* That of the picture, so nothing of it is cut off. */
+      aspect-ratio: 16 / 10;
     }
   }
-  /* The camel stands in the middle. Its canvas is four times as wide as it is, for the shadow. */
-  .market .camel {
-    top: 82px;
-    left: calc(50% - 75px);
-    width: 136px;
-    height: 34px;
+  .swiggy {
+    align-items: first baseline;
+    margin-top: 72px;
+    p + p {
+      margin-top: 10px;
+    }
   }
 
   /* ---- the year ---- */
   .year {
-    margin-top: 92px;
+    margin-top: var(--gap);
     .words {
       display: grid;
       grid-template-columns: var(--b) 1fr;
+      align-items: first baseline;
       padding: 0 var(--m);
+      p {
+        margin: 0;
+      }
     }
   }
   .ridge {
     position: relative;
-    margin-top: 18px;
+    margin-top: 22px;
     touch-action: pan-y;
     canvas {
       width: 100%;
@@ -505,20 +516,14 @@
     display: grid;
     grid-template-columns: var(--b) 1fr;
     align-items: start;
-    margin-top: 96px;
+    margin-top: 72px;
     padding: 0 var(--m);
     .words {
-      min-height: 296px;
-      padding-top: 20px;
-      > p {
-        margin-top: 8px;
-      }
-      > .links {
-        margin-top: 14px;
-      }
+      min-height: 310px;
+      padding-top: 34px;
     }
     /* Quiet buttons that aren't links. */
-    button:not(.pencil-link) {
+    button:not(.text-link) {
       text-decoration: underline;
       text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
       text-underline-offset: 4px;
@@ -592,6 +597,10 @@
   .problem {
     color: var(--ember);
     font-weight: 500;
+    a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
   .note {
     font-weight: 500;
@@ -636,31 +645,37 @@
   /* ---- close ---- */
   .close {
     position: relative;
-    margin-top: 100px;
+    margin-top: 80px;
     padding-bottom: 44px;
+    .words {
+      position: relative;
+      z-index: 2;
+      padding: 0 var(--m);
+      > p:not(.links) {
+        max-width: 440px;
+      }
+    }
     /* The crests start below the links, however many lines those take. */
     .scene {
       position: relative;
       height: 330px;
       margin-top: 26px;
       > canvas {
-        position: absolute;
-        inset: 0;
         width: 100%;
         height: 100%;
       }
-    }
-    .words {
-      position: relative;
-      z-index: 2;
-      padding: 0 var(--m);
-      > p {
-        margin-top: 8px;
-        max-width: 400px;
+      .life {
+        position: absolute;
+        inset: 0;
       }
-      > .links {
-        max-width: none;
-        margin-top: 14px;
+      p {
+        position: absolute;
+        right: var(--m);
+        bottom: 54px;
+        font-size: 78px;
+        line-height: 1;
+        font-weight: 600;
+        letter-spacing: -0.045em;
       }
     }
     footer {
@@ -687,7 +702,6 @@
     gap: 8px;
     button {
       align-self: center;
-      margin-bottom: 6px;
       opacity: 0.7;
       &:hover {
         opacity: 1;
@@ -696,7 +710,7 @@
   }
 }
 
-.desert :is(.row .cut:is(:hover, :focus-visible) img, .film:is(:focus-within, [data-lit]) video) {
+.desert :is(.prim .cut:is(:hover, :focus-visible) img, .film:is(:focus-within, [data-lit]) video) {
   filter: none;
 }
 @media (hover: hover) {
@@ -708,8 +722,17 @@
 @media (max-width: 719px) {
   .desert {
     --m: 20px;
-    main {
-      padding-top: 72px;
+    --sky: 72px;
+    --dunes: 226px;
+    --lip: 24px;
+    --gap: 68px;
+    h1 {
+      /* As large as two lines allow. */
+      font-size: min(37px, (100vw - 2 * var(--m)) / 9.4);
+    }
+    h2,
+    h3 {
+      font-size: 34px;
     }
     .top {
       padding-top: 18px;
@@ -717,62 +740,53 @@
     .tools .sound {
       display: none;
     }
-    .hero {
-      height: 262px;
+    .tabs {
+      --k: 0.6819;
+      gap: 22px;
+      font-size: 22px;
     }
+    /* No room for both. */
+    .here:has(span:not(:empty)) button {
+      display: none;
+    }
+    .moved {
+      position: absolute;
+      right: 0;
+      top: -14px;
+    }
+
     .intro,
+    .aiva,
+    .prim,
+    .swiggy,
     .year .words,
     .play {
       display: block;
     }
     .intro {
-      margin-top: 40px;
-    }
-    .who {
-      margin-top: 12px;
-      padding-top: 0;
+      margin-top: 28px;
+      h1 {
+        margin-bottom: 18px;
+      }
+      .lately {
+        margin-top: 8px;
+      }
+      .links {
+        margin-top: 14px;
+      }
     }
 
     .work {
-      margin-top: 28px;
-      h2 {
-        margin-top: 18px;
-      }
+      margin-top: 64px;
     }
-    .oasis {
-      height: 178px;
-      margin-top: 0;
+    .aiva h3 {
+      font-size: 44px;
     }
-    .row {
-      height: auto;
-      margin: 18px 0 30px;
-    }
-    .row :is(.cut, .about) {
-      position: relative;
-      inset: auto;
-      width: 100%;
-    }
-    .row .cut {
-      display: block;
-      max-width: 460px;
-    }
-    .row .about {
-      margin-top: 0;
-    }
-    .aiva {
-      display: block;
-      margin: 0 0 44px;
-      .dial {
-        width: calc(100% + 2 * var(--m));
-        height: 152px;
-      }
-      h2,
-      .say {
-        margin-top: 22px;
-      }
+    .aiva .say {
+      margin-top: 18px;
     }
     .film {
-      width: 100%;
+      margin-top: 28px;
       button {
         right: 10px;
         bottom: 10px;
@@ -782,8 +796,8 @@
     }
     .ideas {
       grid-template-columns: 1fr;
-      gap: 30px;
-      margin-top: 36px;
+      gap: 26px;
+      margin-top: 40px;
       li {
         grid-template-columns: 58px 1fr;
       }
@@ -800,29 +814,31 @@
         opacity: 0.72;
       }
     }
+    .oasis {
+      height: 178px;
+      margin-top: 60px;
+    }
     .prim {
-      margin-top: 6px;
+      margin-top: 28px;
+      p {
+        max-width: 320px;
+      }
+      .cut {
+        display: block;
+        max-width: 460px;
+        margin-top: 24px;
+      }
     }
     .swiggy {
-      display: block;
-      margin-top: 44px;
-      .market {
-        width: calc(100% + 2 * var(--m));
+      margin-top: 64px;
+      .meta {
+        margin-bottom: 18px;
       }
-      .about {
-        margin-top: 14px;
-      }
-    }
-    .about .narrow {
-      max-width: 320px;
-    }
-    .prim .cut {
-      margin-top: 20px;
     }
     .year {
-      margin-top: 80px;
+      margin-top: var(--gap);
       .words p {
-        margin-top: 6px;
+        margin-top: 14px;
       }
     }
     .ridge canvas {
@@ -830,7 +846,7 @@
     }
 
     .play {
-      margin-top: 72px;
+      margin-top: 64px;
       .words {
         min-height: 0;
       }
@@ -841,11 +857,15 @@
     }
 
     .close {
-      margin-top: 80px;
+      margin-top: var(--gap);
       padding-bottom: 76px;
       .scene {
         height: 320px;
         margin-top: 14px;
+        p {
+          bottom: 30px;
+          font-size: 58px;
+        }
       }
       footer {
         inset: auto var(--m) 22px;
@@ -857,8 +877,91 @@
   }
 }
 
+/* What scrolling moves. Where a browser can't do this the row of pages simply stays at the top. */
+@supports (animation-timeline: scroll()) {
+  .desert {
+    .bar::before,
+    .here,
+    .moved {
+      animation: show linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(var(--stick) - 40px) var(--stick);
+    }
+    /* Its upper edge is out of the window by the time it shows. */
+    .bar::before {
+      top: -60px;
+    }
+    /* Out of the way before the pages come past. */
+    .moved {
+      animation-direction: reverse;
+      animation-range: 0px 80px;
+    }
+    .tabs {
+      animation: aside cubic-bezier(0.45, 0, 0.3, 1) both;
+      animation-timeline: scroll(root);
+      animation-range: 0px var(--stick);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      /* Into the valley. */
+      .hero > canvas {
+        animation: closer linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 560px;
+      }
+      /* The last dunes come up out of the ground. */
+      .scene > canvas {
+        animation: surface cubic-bezier(0.4, 0, 0.6, 1) both;
+        animation-timeline: view();
+        animation-range: entry;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tabs {
+        animation-timing-function: step-end;
+      }
+    }
+  }
+}
+@keyframes closer {
+  to {
+    transform: translateY(280px) scale(2.15);
+  }
+}
+@keyframes aside {
+  to {
+    transform: translateX(calc(100cqw - 100% * var(--k))) scale(var(--k));
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@keyframes surface {
+  from {
+    transform: translateY(70px);
+  }
+}
+@keyframes turn-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Nothing that is jumped to ends up behind the bar. */
+html:has(.desert) {
+  scroll-padding-top: 76px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .desert :is(.stone span, .cut img, .cut video, .crest, .pencil-link canvas) {
+  .desert :is(.cut img, .cut video, .crest, .here span) {
+    animation: none;
     transition: none;
   }
 }

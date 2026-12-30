@@ -10,17 +10,17 @@ registerHooks({
 });
 const { AIR, between, CLOSE, fitted, mirrored, PEAKS, SEAS, VALLEYS, wander } =
   await import("../src/lib/desert/lands.ts");
-const { closeView, heroView, PHONE, SPAN } = await import("../src/lib/desert/views.ts");
+const { closeView, closeWay, heroView, lowView } = await import("../src/lib/desert/views.ts");
 const { rng } = await import("../src/lib/desert/math.ts");
 
 const ALL = [...VALLEYS, ...PEAKS, ...SEAS];
 const SCREENS = [
-  [800, 300],
-  [720, 300],
-  [719, 262],
-  [430, 262],
-  [390, 262],
-  [320, 262],
+  [800, 262],
+  [720, 262],
+  [719, 226],
+  [430, 226],
+  [390, 226],
+  [320, 226],
 ];
 /** Every land and every mirror image, each followed by one it can really turn into. */
 const STEPS: [Land, Land][] = [];
@@ -114,13 +114,13 @@ test("the wind never flattens the dunes, nor carries them over the edge", () => 
   }
 });
 
-test("the dunes stay behind the words, whatever the wind does", () => {
-  const { eye } = heroView(800, 300);
+test("the sand in front of the dunes stays flat, whatever the wind does", () => {
+  const { eye } = heroView(800, 262);
   for (const [a, b] of STEPS)
     for (const t of [0, 0.3, 0.5, 0.7]) {
       const { look, field } = between(fitted(a, eye), fitted(b, eye), t);
       for (let x = -45; x <= 45; x += 9) {
-        // Clear in front, and only the foot of a wave behind the furthest word.
+        // Only the foot of a wave comes nearer.
         assert.ok(height(look, field, x, 64) < 1.5);
         assert.ok(height(look, field, x, 76) < 4);
       }
@@ -128,12 +128,12 @@ test("the dunes stay behind the words, whatever the wind does", () => {
 });
 
 test("the horizon is as high as the eye, and the ground is nearly flat", () => {
-  const { eye } = heroView(1280, 300);
+  const { eye } = heroView(1280, 262);
   assert.equal(project(eye, [0, EYE, 200])[1], eye.horizon);
   assert.ok(Math.abs(base(10, 200, 0)) < 0.6);
 });
 
-test("whoever walks up to the last word walks on nearly flat sand", () => {
+test("the last word has nearly flat sand behind it", () => {
   for (const W of [800, 390]) {
     const { eye, look, field } = closeView(W, 330);
     for (let x = -60; x <= 60; x += 6) assert.ok(height(look, field, x, 70) < 1, `a dune in the way on ${W}px`);
@@ -141,20 +141,31 @@ test("whoever walks up to the last word walks on nearly flat sand", () => {
   }
 });
 
-test("the words run from margin to margin, with even gaps between them", () => {
-  for (const W of [320, 360, 390, 430, 600, 719, 720, 768, 800]) {
-    const margin = W < PHONE ? 20 : 52;
-    const ink = (w: { text: string; sx: number; px: number }) =>
-      SPAN[w.text as keyof typeof SPAN].map((v) => w.sx + v * w.px);
-    const [home, shelf, skills, blog] = heroView(W, W < PHONE ? 262 : 300).words.map(ink);
-    const gaps = [shelf[0] - home[1], skills[0] - shelf[1], blog[0] - skills[1]];
-    assert.ok(
-      Math.abs(home[0] - margin) < 0.01 && Math.abs(W - margin - blog[1]) < 0.01,
-      `not at the margins of ${W}px`,
-    );
-    assert.ok(Math.abs(gaps[1] - gaps[2]) < 0.01 && Math.min(...gaps) > 8, `gaps of ${gaps.map(Math.round)} on ${W}px`);
-    if (W < PHONE) assert.ok(Math.abs(gaps[0] - gaps[1]) < 0.01);
-    const [convene] = closeView(W, 330).words.map(ink);
-    assert.ok(Math.abs(W - margin - convene[1]) < 0.01);
+test("the way to the last word runs along the very edge of the dune", () => {
+  for (const W of [800, 390]) {
+    const { look, field } = closeView(W, 330);
+    const way = closeWay(W);
+    const at = (x: number, z: number) => height(look, field, x, z);
+    way.forEach(([x, z], i) => {
+      const [[ax, az], [bx, bz]] = [way[Math.max(0, i - 1)], way[Math.min(way.length - 1, i + 1)]];
+      const far = Math.hypot(bx - ax, bz - az);
+      const [nx, nz] = [((az - bz) / far) * 12, ((bx - ax) / far) * 12];
+      assert.ok(at(x, z) > at(x + nx, z + nz) && at(x, z) > at(x - nx, z - nz), `beside the edge at ${i} on ${W}px`);
+    });
+    assert.ok(way[0][1] > way.at(-1)![1], "it comes nearer");
   }
+});
+
+test("the low dunes over the other pages fill their strip and no more", () => {
+  for (const page of ["shelf", "skills", "blog"] as const)
+    for (const [W, H] of [
+      [800, 170],
+      [719, 150],
+      [390, 150],
+      [320, 150],
+    ]) {
+      const { eye, look, field } = lowView(page, W, H);
+      const top = air(eye, { look, field }, 2);
+      assert.ok(top > AIR - 9 && top < AIR + 3, `${page} is ${top.toFixed(1)}px down on ${W}px`);
+    }
 });

@@ -38,8 +38,6 @@ export type Light = {
   sand: SandColours;
   /** Direction to the sun. */
   sun: Direction;
-  /** A lower, raking light, used only for the shadows the words throw. */
-  low: Direction;
 };
 
 export const LIGHT: Light = {
@@ -47,7 +45,6 @@ export const LIGHT: Light = {
   accent: EMBER,
   sand: Object.fromEntries(Object.entries(SAND).map(([name, colour]) => [name, hex(colour)])) as SandColours,
   sun: unit(-0.732, 0.656, -0.184),
-  low: unit(-0.2, 0.663, 0.721),
 };
 
 export const css = ([r, g, b]: Rgb, alpha = 1) =>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react/dist/ssr";
 import { tellMascot } from "@/lib/mascot";
-import { PencilLink } from "./PencilLink";
+import { TextLink } from "./TextLink";
 
 /** The address in full, with a small button that copies it. */
 export function EmailLink({ email }: { email: string }) {
@@ -20,7 +20,7 @@ export function EmailLink({ email }: { email: string }) {
 
   return (
     <span className="email">
-      <PencilLink href={`mailto:${email}`}>{email}</PencilLink>
+      <TextLink href={`mailto:${email}`}>{email}</TextLink>
       <button type="button" onClick={copy} aria-label={copied ? "Email copied" : "Copy email"}>
         {copied ? <Check size={15} /> : <Copy size={15} />}
       </button>

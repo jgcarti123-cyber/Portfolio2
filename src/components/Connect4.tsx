@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { profile } from "@/data/site";
 import { isExpired, JOIN_WINDOW_MS, type GameRow } from "@/lib/c4-shared";
 import { tellMascot } from "@/lib/mascot";
 import {
@@ -18,7 +19,7 @@ import { useHydrated } from "@/lib/hooks";
 import { playTick } from "@/lib/sound";
 import { useC4Status } from "@/lib/c4-status";
 import { useLiveGame } from "@/lib/use-live-game";
-import { PencilButton } from "./desert/PencilLink";
+import { TextButton } from "./desert/TextLink";
 import { SandBoard } from "./desert/SandBoard";
 import { Turnstile } from "./Turnstile";
 
@@ -137,6 +138,7 @@ export function Connect4() {
     sending: boolean;
     error: string;
     turnstile: string | null;
+    checkFailed: boolean;
   } | null>(null);
   const [moveError, setMoveError] = useState("");
   const section = useRef<HTMLElement>(null);
@@ -170,6 +172,9 @@ export function Connect4() {
     seat?.seat === 1 && row?.status === "live" && !liveView,
   );
   const open = pickedOpen ?? Boolean(ownerSeat || waiting || joined);
+  // Until the server says otherwise, assume a human check is needed: a ping sent without one is refused.
+  const needsCheck = Boolean(TURNSTILE_SITE_KEY) && (me.human || !me.loaded);
+  const checking = needsCheck && !form?.turnstile;
 
   const level = pickedLevel ?? (hydrated ? storedLevel() : "medium");
   const over = Boolean(game.win) || game.draw;
@@ -284,7 +289,14 @@ export function Connect4() {
   function openChallenge() {
     setOpen(true);
     if (!seat && !form)
-      setForm({ name: "", note: "", sending: false, error: "", turnstile: null });
+      setForm({
+        name: "",
+        note: "",
+        sending: false,
+        error: "",
+        turnstile: null,
+        checkFailed: false,
+      });
   }
 
   // The opponent switch. A live game in progress has to be left from the footer, not by a stray tap here.
@@ -312,9 +324,9 @@ export function Connect4() {
         note: form.note,
         turnstile: form.turnstile,
       }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data?.id) {
+    }).catch(() => null); // no connection
+    const data = await res?.json().catch(() => null);
+    if (!res?.ok || !data?.id) {
       // The human-check token is single use: ask for a fresh one before they try again.
       setForm({
         ...form,
@@ -330,6 +342,11 @@ export function Connect4() {
     setSeat(next);
     setLiveView(null);
     setForm(null);
+  }
+
+  function checkAgain() {
+    setForm((f) => f && { ...f, checkFailed: false });
+    setCheckKey((k) => k + 1);
   }
 
   async function leave() {
@@ -414,7 +431,7 @@ export function Connect4() {
   }
 
   return (
-    <section ref={section} data-ground="connect4" className="play" aria-labelledby="play">
+    <section ref={section} className="play" aria-labelledby="play" data-part="Connect 4">
       <SandBoard
         board={boardNow}
         winCells={liveView && row ? row.win_cells : (game.win?.cells ?? null)}
@@ -443,9 +460,9 @@ export function Connect4() {
 
         {!liveView && (
           <p className="links">
-            <PencilButton onClick={playBot}>{open && !warmingUp ? "Start again" : "Play the bot"}</PencilButton>
+            <TextButton onClick={playBot}>{open && !warmingUp ? "Start again" : "Play the bot"}</TextButton>
             {canChallenge && !form && !waiting && !joined && (
-              <PencilButton onClick={pickJohn}>Challenge John</PencilButton>
+              <TextButton onClick={pickJohn}>Challenge John</TextButton>
             )}
           </p>
         )}
@@ -477,12 +494,19 @@ export function Connect4() {
               placeholder="Say hi (optional)"
               aria-label="A note for John"
             />
-            {me.human && TURNSTILE_SITE_KEY && (
+            {needsCheck && (
               <Turnstile
                 key={checkKey}
                 siteKey={TURNSTILE_SITE_KEY}
-                onToken={(t) => setForm((f) => (f ? { ...f, turnstile: t } : f))}
+                onToken={(t) => setForm((f) => f && { ...f, turnstile: t, checkFailed: false })}
+                onFail={() => setForm((f) => f && { ...f, turnstile: null, checkFailed: true })}
               />
+            )}
+            {form.checkFailed && (
+              <p className="problem" role="alert">
+                The human check didn’t load, so your ping can’t reach me. Try again, or{" "}
+                <a href={`mailto:${profile.email}`}>email me</a>.
+              </p>
             )}
             {form.error && (
               <p className="problem" role="alert">
@@ -490,16 +514,13 @@ export function Connect4() {
               </p>
             )}
             <p className="links">
-              <PencilButton
-                type="submit"
-                disabled={form.sending || (me.human && Boolean(TURNSTILE_SITE_KEY) && !form.turnstile)}
-              >
-                {form.sending
-                  ? "Sending…"
-                  : me.human && TURNSTILE_SITE_KEY && !form.turnstile
-                    ? "Checking…"
-                    : "Ping John"}
-              </PencilButton>
+              {form.checkFailed ? (
+                <TextButton onClick={checkAgain}>Try again</TextButton>
+              ) : (
+                <TextButton type="submit" disabled={form.sending || checking}>
+                  {form.sending ? "Sending…" : checking ? "Checking…" : "Ping John"}
+                </TextButton>
+              )}
               <button type="button" onClick={() => setForm(null)}>
                 Cancel
               </button>
@@ -528,7 +549,7 @@ export function Connect4() {
                 <p>
                   <b>John joined!</b> Switching over in {Math.max(switchIn, 1)}…
                 </p>
-                <PencilButton onClick={() => setLiveView(true)}>Play now</PencilButton>
+                <TextButton onClick={() => setLiveView(true)}>Play now</TextButton>
               </>
             )}
             {expired && (

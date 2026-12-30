@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
+import { NamedPage } from "@/components/desert/Inside";
 import { ShelfBrowser } from "@/components/ShelfBrowser";
 import { shelf } from "@/data/shelf";
 
-export const metadata: Metadata = {
-  title: "Shelf",
-  description: "Tools, frameworks, reads, music and resources I keep coming back to.",
-};
+const about = "Tools, frameworks, reads, music and resources I keep coming back to.";
+
+export const metadata: Metadata = { title: "Shelf", description: about };
 
 export default function ShelfPage() {
   return (
-    <div className="group/page">
-      <main className="mx-auto max-w-[1120px] px-5 pb-32 pt-10 sm:px-8">
-        <ShelfBrowser lists={shelf} />
-      </main>
-    </div>
+    <NamedPage at="Shelf" dunes="shelf" about={about}>
+      <ShelfBrowser lists={shelf} />
+    </NamedPage>
   );
 }
