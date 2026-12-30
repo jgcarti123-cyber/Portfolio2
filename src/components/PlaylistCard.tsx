@@ -64,7 +64,7 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
 
         <div className="min-w-0 flex-1">
           <h3>{link.name}</h3>
-          <p className="text-xs" style={subdued}>
+          <p className="text-[18px] leading-5" style={subdued}>
             <span className="font-semibold text-white">{p.owner}</span>
             <span className="hidden sm:inline"> • </span>
             <span className="block whitespace-nowrap sm:inline">
@@ -76,21 +76,24 @@ export function PlaylistCard({ link }: { link: ShelfLink }) {
 
       <ol className="relative px-3.5 pb-3 pt-0.5">
         {p.tracks.map((t, i) => (
-          <li key={t.title} className="grid grid-cols-[0.875rem_1fr_auto] items-baseline gap-2 py-[3px] text-xs">
-            <span className="text-[11px] tabular-nums" style={subdued}>
+          <li
+            key={t.title}
+            className="grid grid-cols-[0.875rem_1fr_auto] items-baseline gap-2 py-[2px] text-[19px] leading-[22px]"
+          >
+            <span className="text-[17px] tabular-nums" style={subdued}>
               {i + 1}
             </span>
             <span className="min-w-0 truncate">
               <span className="text-white">{t.title}</span>
               <span style={subdued}> · {t.artist}</span>
             </span>
-            <span className="text-[11px] tabular-nums" style={subdued}>
+            <span className="text-[17px] tabular-nums" style={subdued}>
               {clock(t.seconds)}
             </span>
           </li>
         ))}
         {more > 0 && (
-          <li className="pt-0.5 text-[10px]" style={subdued}>
+          <li className="pt-0.5 text-[16px]" style={subdued}>
             + {more} more {more === 1 ? "song" : "songs"}
           </li>
         )}

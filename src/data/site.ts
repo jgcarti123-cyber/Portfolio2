@@ -30,16 +30,7 @@ export type Project = {
 };
 
 export type IconName =
-  | "check"
-  | "cpu"
-  | "chat"
-  | "code"
-  | "car"
-  | "graduation"
-  | "envelope"
-  | "github"
-  | "linkedin"
-  | "x";
+  "check" | "cpu" | "chat" | "code" | "car" | "graduation" | "envelope" | "github" | "linkedin" | "x";
 
 /**
  * Company project, so there is no public link. Keep hostnames, names and internal identifiers out of its film, the repo
@@ -113,7 +104,7 @@ export const experience = [
   },
   {
     title: "NIT Calicut",
-    subtitle: "B.Tech, Electrical & Electronics",
+    subtitle: "B.Tech, Electrical and Electronics",
     period: "2020 — 2024",
     since: "2020",
     icon: "graduation" as IconName,

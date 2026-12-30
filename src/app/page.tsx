@@ -65,7 +65,7 @@ export default async function Home() {
               <p className="lately">
                 Lately:
                 <b>
-                  <RotatingText items={LATELY} className="h-[1.5em]" />
+                  <RotatingText items={LATELY} className="h-[1.14em]" />
                 </b>
               </p>
               <p className="links">

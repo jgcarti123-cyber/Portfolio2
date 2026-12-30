@@ -2,7 +2,7 @@
 
 @theme {
   --breakpoint-desktop: 860px;
-  --font-sans: var(--font-grotesk), -apple-system, system-ui, sans-serif;
+  --font-sans: var(--font-hand), system-ui, sans-serif;
   --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
@@ -36,7 +36,9 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  letter-spacing: -0.01em;
+  /* The hand has room of its own between its letters, and one weight. A made-up bold would smear it. */
+  letter-spacing: 0;
+  font-synthesis: none;
 }
 
 ::selection {
@@ -184,10 +186,9 @@ dialog.sheet[open]::backdrop {
     0 0 0 1px var(--b-edge),
     0 1px 2px rgb(0 0 0 / 0.14),
     0 12px 28px -10px rgb(0 0 0 / 0.5);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 19px;
+  line-height: 1.06;
   font-weight: 500;
-  letter-spacing: -0.011em;
   text-wrap: balance; /* even lines, so a short bubble never ends a line on a lone word */
   pointer-events: none;
   transform-origin: 50% 100%;
@@ -287,10 +288,9 @@ dialog.sheet[open]::backdrop {
   background: var(--b-btn2);
   color: var(--b-btn2-fg);
   font: inherit;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.006em;
-  line-height: 1.2;
+  line-height: 0.91;
   outline: none;
   transition:
     background-color 150ms,
@@ -421,34 +421,25 @@ dialog.sheet[open]::backdrop {
   }
 }
 
-/* "Lately:" words roll like a split-flap board: each letter in its own clipped slot, one just after another. */
-.roll-clip {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
-  perspective: 300px;
+/* "Lately:" writes each phrase from its first letter to its last. The room around it is for tails. */
+.written {
+  animation: write 0.95s cubic-bezier(0.35, 0.1, 0.35, 1) 0.12s both;
 }
-.roll-ch { display: inline-block; }
-.roll-in {
-  animation: roll-in 0.46s cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  animation-delay: calc(var(--i) * 18ms);
+.unwritten {
+  animation: unwrite 0.22s ease-out both;
 }
-.roll-out {
-  animation: roll-out 0.34s cubic-bezier(0.6, 0, 0.8, 0.2) both;
-  animation-delay: calc(var(--i) * 12ms);
+@keyframes write {
+  from {
+    clip-path: inset(-30% 104% -40% -6%);
+  }
+  to {
+    clip-path: inset(-30% -6% -40% -6%);
+  }
 }
-@keyframes roll-in {
-  from { transform: translateY(105%) rotateX(-70deg); opacity: 0; filter: blur(2px); }
-}
-@keyframes roll-out {
-  to { transform: translateY(-105%) rotateX(70deg); opacity: 0; filter: blur(2px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .roll-in, .roll-out { animation: none; }
-  .roll-out { display: none; }
+@keyframes unwrite {
+  to {
+    opacity: 0;
+  }
 }
 
 /* Blog panorama: opens from a thin horizontal slit to full height while the picture settles out of a zoom. */

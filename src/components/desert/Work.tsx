@@ -52,7 +52,10 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         <div>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>
           <p>
-            Replies went from <b>129 seconds</b> to about&nbsp;<b>2</b>.
+            Replies went from <b>129 seconds</b> to{" "}
+            <span className="whitespace-nowrap">
+              about <b>2</b>.
+            </span>
           </p>
         </div>
       </article>

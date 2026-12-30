@@ -35,7 +35,7 @@ export function CloseScene() {
     // They stop beside its first letter, on the line it stands on.
     if (p)
       walker.current?.lay(view, closeWay(W), [
-        p.offsetLeft - (W < PHONE ? 20 : 28),
+        p.offsetLeft - (W < PHONE ? 62 : 60),
         p.offsetTop + p.offsetHeight * 0.81,
       ]);
   });

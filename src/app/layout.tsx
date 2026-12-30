@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Host_Grotesk } from "next/font/google";
+import { Geist_Mono, Reenie_Beanie } from "next/font/google";
 import { ClickSound } from "@/components/ClickSound";
 import { Mascot } from "@/components/Mascot";
 import { OwnerHeartbeat } from "@/components/OwnerHeartbeat";
 import { profile } from "@/data/site";
 import "./globals.css";
 
-// Everything that is written on the site.
-const grotesk = Host_Grotesk({
+// Everything on the site is written in one hand. Its letters are small for their size, so all of it is set large and
+// close. It comes in one weight: what matters more is gone over once more, with a thin stroke.
+const hand = Reenie_Beanie({
+  weight: "400",
   subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-grotesk",
-  display: "swap",
+  variable: "--font-hand",
+  display: "block",
 });
 
 // Code in a post. Only fetched where there is some.
@@ -43,7 +44,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${grotesk.variable} ${mono.variable}`}>
+    <html lang="en" className={`${hand.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-background text-foreground">
         <ClickSound />
         <OwnerHeartbeat />

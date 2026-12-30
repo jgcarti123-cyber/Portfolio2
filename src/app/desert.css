@@ -6,13 +6,17 @@
   --pencil: #101935;
   --ember: #ff5a3c;
   /* For what matters less: the other pages, dates and small print. */
-  --soft: #6b7088;
+  --soft: #464c68;
+  /* How hard the pen is pressed: the hand has one weight, so what it writes is outlined in its own colour.
+     In em, so every size of letter works out its own. Large words get little: they are thick already, and
+     with more they look written with a marker. */
+  --press: 0.02em;
   /* The column, its inner margin, and where its second half starts. */
   --w: 800px;
   --m: 52px;
   --b: 372px;
   /* Where the dunes start, how high they stand, and the paper above the row of pages. */
-  --sky: 78px;
+  --sky: 86px;
   --dunes: 262px;
   --lip: 12px;
   /* Between one part of the page and the next. */
@@ -25,11 +29,14 @@
   background: var(--paper);
   color: var(--pencil);
   font:
-    400 16px/1.5 var(--font-grotesk),
+    400 24px/1.14 var(--font-hand),
     system-ui,
     sans-serif;
-  letter-spacing: -0.008em;
   font-feature-settings: normal;
+  &,
+  * {
+    -webkit-text-stroke: var(--press) currentColor;
+  }
 
   main {
     max-width: var(--w);
@@ -42,7 +49,6 @@
   button {
     cursor: pointer;
     text-align: left;
-    letter-spacing: inherit;
   }
   :focus-visible {
     outline: 2px solid var(--ember);
@@ -52,26 +58,25 @@
   h1,
   h2,
   h3 {
-    font-weight: 600;
-    line-height: 1.06;
-    letter-spacing: -0.042em;
+    line-height: 0.91;
   }
   h1 {
-    font-size: 60px;
-    line-height: 1;
-    letter-spacing: -0.05em;
+    --press: 0.013em;
+    font-size: min(86px, (100vw - 2 * var(--m)) / 7.95);
+    line-height: 0.95;
   }
   h2,
   h3 {
-    font-size: 36px;
+    --press: 0.016em;
+    font-size: 54px;
   }
   /* Leads away to the thing itself. */
   .away {
     display: inline;
-    width: 0.56em;
-    height: 0.56em;
-    margin-left: 0.2em;
-    vertical-align: 0.1em;
+    width: 0.42em;
+    height: 0.42em;
+    margin-left: 0.15em;
+    vertical-align: 0.08em;
     color: var(--ember);
     transition: transform 0.35s var(--ease-out-soft);
     a:is(:hover, :focus-visible) > & {
@@ -86,28 +91,26 @@
   p {
     text-wrap: pretty;
   }
-  b {
-    font-weight: 600;
+  b,
+  strong {
+    --press: 0.04em;
+  }
+  /* Its figures are small, and most of what is said in bold is a figure. */
+  p b {
+    font-size: 1.14em;
+    line-height: 0;
   }
   .meta {
-    margin-top: 10px;
-    font-size: 14px;
+    --press: 0.016em;
+    margin-top: 12px;
+    font-size: 22px;
     color: var(--soft);
   }
-  /* A round dot in the one bright colour, in place of the letter's own. */
+  /* The full stop, in the one bright colour and pressed a little harder. */
   .stop {
-    position: relative;
-    color: transparent;
-    &::before {
-      content: "";
-      position: absolute;
-      left: 0.07em;
-      bottom: 0.295em;
-      width: 0.17em;
-      height: 0.17em;
-      border-radius: 50%;
-      background: var(--ember);
-    }
+    font-size: 1.5em;
+    line-height: 0;
+    color: var(--ember);
   }
 
   .links {
@@ -118,10 +121,9 @@
     margin-top: 18px;
   }
   .text-link {
-    font-weight: 500;
     text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+    text-decoration-thickness: 2px;
+    text-decoration-color: color-mix(in srgb, currentColor 34%, transparent);
     text-underline-offset: 5px;
     transition: text-decoration-color 0.25s;
     &:hover {
@@ -146,23 +148,27 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: 22px;
+    line-height: 1.06;
     pointer-events: none;
     > * {
       pointer-events: auto;
     }
   }
   .name {
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.35;
-    letter-spacing: -0.015em;
+    --press: 0.018em;
+    font:
+      400 38px/0.83 var(--font-hand),
+      system-ui,
+      sans-serif;
     span {
+      --press: 0.02em;
       display: block;
-      font-weight: 400;
-      font-size: 13px;
-      letter-spacing: -0.005em;
+      margin-top: 6px;
+      font:
+        400 22px/1.06 var(--font-hand),
+        system-ui,
+        sans-serif;
     }
   }
   .tools {
@@ -217,15 +223,14 @@
     }
   }
   .tabs {
-    /* How much smaller the pages are in the bar: 15px. */
-    --k: 0.625;
+    /* How much smaller the pages are in the bar: 24px. */
+    --k: 0.706;
     display: flex;
+    flex: none;
     gap: 30px;
     transform-origin: 0 50%;
-    font-size: 24px;
-    line-height: 1;
-    font-weight: 600;
-    letter-spacing: -0.034em;
+    font-size: 34px;
+    line-height: 0.76;
     white-space: nowrap;
     a {
       position: relative;
@@ -240,6 +245,9 @@
       &:is([aria-current], :hover) {
         color: var(--pencil);
       }
+      &[aria-current] {
+        --press: 0.034em;
+      }
     }
     /* Whichever is pointed at stands out alone. */
     &:has(a:hover) a:not(:hover) {
@@ -253,10 +261,9 @@
     display: flex;
     gap: 9px;
     visibility: hidden;
-    font-size: 15px;
-    line-height: 1.35;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    white-space: nowrap;
+    font-size: 24px;
+    line-height: 1.02;
     span {
       color: var(--soft);
       animation: turn-up 0.45s var(--ease-out-soft);
@@ -266,9 +273,12 @@
   .moved {
     position: relative;
     margin-left: auto;
-    font-size: 12px;
-    line-height: 1.35;
+    /* Takes a second line before it comes close to the pages. */
+    padding-left: 20px;
+    font-size: 18.5px;
+    line-height: 1.02;
     text-align: right;
+    text-wrap: balance;
     font-variant-numeric: tabular-nums;
     &::after {
       content: "";
@@ -291,7 +301,7 @@
       margin-bottom: 30px;
     }
     > p {
-      max-width: 320px;
+      max-width: 352px;
     }
     .links {
       margin-top: 2px;
@@ -300,10 +310,12 @@
   .lately {
     display: flex;
     align-self: start;
-    gap: 0.32em;
+    gap: 0.24em;
     b {
       flex: 1;
       min-width: 0;
+      font-size: inherit;
+      line-height: inherit;
     }
   }
 
@@ -336,13 +348,17 @@
   .aiva {
     display: grid;
     grid-template-columns: var(--b) 1fr;
+    h3 {
+      --press: 0.013em;
+      font-size: 78px;
+    }
     .lead {
-      font-size: 19.5px;
-      line-height: 1.25;
-      font-weight: 500;
-      letter-spacing: -0.025em;
+      --press: 0.02em;
+      max-width: 300px;
+      font-size: 35px;
+      line-height: 1;
       + p {
-        margin-top: 8px;
+        margin-top: 12px;
       }
     }
   }
@@ -383,32 +399,27 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 32px 48px;
+    gap: 34px 36px;
     margin-top: 48px;
     li {
       display: grid;
       grid-template-columns: 62px 1fr;
-      gap: 22px;
+      gap: 16px;
     }
     canvas {
       width: 62px;
       height: 62px;
     }
     h4 {
-      font-size: 16px;
-      line-height: 1.3;
-      font-weight: 500;
-      letter-spacing: -0.014em;
+      --press: 0.036em;
+      text-wrap: balance;
+      font-size: 25px;
+      line-height: 0.98;
     }
     p {
       margin-top: 4px;
-      font-size: 14px;
-      font-weight: 300;
-      letter-spacing: 0;
-      opacity: 0.78;
-    }
-    b {
-      font-weight: 500;
+      font-size: 22px;
+      color: var(--soft);
     }
   }
 
@@ -449,7 +460,7 @@
   .prim {
     margin-top: 36px;
     p {
-      max-width: 290px;
+      max-width: 352px;
     }
     .cut {
       position: relative;
@@ -461,7 +472,11 @@
   .swiggy {
     align-items: first baseline;
     margin-top: 72px;
+    b {
+      white-space: nowrap;
+    }
     p + p {
+      text-wrap: balance;
       margin-top: 10px;
     }
   }
@@ -502,8 +517,8 @@
   }
   .months {
     position: relative;
-    height: 18px;
-    font-size: 12px;
+    height: 20px;
+    font-size: 18.5px;
     span {
       position: absolute;
       top: 0;
@@ -590,20 +605,16 @@
       margin-top: 14px;
     }
     .small {
-      font-size: 12.5px;
-      line-height: 1.45;
+      font-size: 20px;
+      line-height: 1.1;
     }
   }
   .problem {
     color: var(--ember);
-    font-weight: 500;
     a {
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-  }
-  .note {
-    font-weight: 500;
   }
   .game {
     display: flex;
@@ -611,7 +622,7 @@
     align-items: baseline;
     gap: 6px 18px;
     margin-top: 20px;
-    font-size: 13px;
+    font-size: 22px;
     font-variant-numeric: tabular-nums;
     i {
       display: inline-block;
@@ -629,14 +640,13 @@
       gap: 14px;
       flex-basis: 100%;
       button {
+        color: var(--soft);
         text-decoration: none;
-        opacity: 0.72;
-        &[aria-pressed="true"] {
-          font-weight: 600;
-          opacity: 1;
+        &:is([aria-pressed="true"], :hover) {
+          color: var(--pencil);
         }
-        &:hover {
-          opacity: 1;
+        &[aria-pressed="true"] {
+          --press: 0.04em;
         }
       }
     }
@@ -652,7 +662,8 @@
       z-index: 2;
       padding: 0 var(--m);
       > p:not(.links) {
-        max-width: 440px;
+        max-width: 560px;
+        text-wrap: balance;
       }
     }
     /* The crests start below the links, however many lines those take. */
@@ -672,10 +683,11 @@
         position: absolute;
         right: var(--m);
         bottom: 54px;
-        font-size: 78px;
-        line-height: 1;
-        font-weight: 600;
-        letter-spacing: -0.045em;
+        --press: 0.01em;
+        font:
+          400 114px/0.76 var(--font-hand),
+          system-ui,
+          sans-serif;
       }
     }
     footer {
@@ -686,7 +698,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 4px 14px;
-      font-size: 12px;
+      font-size: 20px;
       a {
         text-decoration: underline;
         text-underline-offset: 3px;
@@ -696,7 +708,10 @@
       }
     }
   }
+  /* What the page is for, so the largest of its links. */
   .email {
+    --press: 0.022em;
+    font-size: 31px;
     display: inline-flex;
     align-items: baseline;
     gap: 8px;
@@ -722,17 +737,18 @@
 @media (max-width: 719px) {
   .desert {
     --m: 20px;
-    --sky: 72px;
+    --sky: 80px;
     --dunes: 226px;
     --lip: 24px;
     --gap: 68px;
     h1 {
-      /* As large as two lines allow. */
-      font-size: min(37px, (100vw - 2 * var(--m)) / 9.4);
+      /* As large as two lines allow, and pressed harder to stay ahead of the names below. */
+      --press: 0.022em;
+      font-size: min(52px, (100vw - 2 * var(--m)) / 7.95);
     }
     h2,
     h3 {
-      font-size: 34px;
+      font-size: 49px;
     }
     .top {
       padding-top: 18px;
@@ -741,9 +757,12 @@
       display: none;
     }
     .tabs {
-      --k: 0.6819;
+      --k: 0.75;
       gap: 22px;
-      font-size: 22px;
+      font-size: 30px;
+    }
+    .here {
+      font-size: 22.5px;
     }
     /* No room for both. */
     .here:has(span:not(:empty)) button {
@@ -752,7 +771,8 @@
     .moved {
       position: absolute;
       right: 0;
-      top: -14px;
+      bottom: calc(100% + 3px);
+      padding: 0;
     }
 
     .intro,
@@ -780,7 +800,7 @@
       margin-top: 64px;
     }
     .aiva h3 {
-      font-size: 44px;
+      font-size: 62px;
     }
     .aiva .say {
       margin-top: 18px;
@@ -805,13 +825,8 @@
         width: 58px;
         height: 58px;
       }
-      h4,
-      b {
-        font-weight: 400;
-      }
       p {
         margin-top: 3px;
-        opacity: 0.72;
       }
     }
     .oasis {
@@ -821,7 +836,7 @@
     .prim {
       margin-top: 28px;
       p {
-        max-width: 320px;
+        max-width: 350px;
       }
       .cut {
         display: block;
@@ -864,7 +879,7 @@
         margin-top: 14px;
         p {
           bottom: 30px;
-          font-size: 58px;
+          font-size: 84px;
         }
       }
       footer {

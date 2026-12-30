@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 
-/**
- * Cycles through short phrases like a split-flap roll: the old word's letters roll up and out while the new
- * word's letters roll up into place, one just after another.
- */
+/** Cycles through short phrases. Each is written from left to right, as a hand would, once the one before has faded. */
 export function RotatingText({
   items,
-  interval = 1900,
+  interval = 2400,
   className = "h-5",
 }: {
   items: string[];
@@ -25,22 +22,16 @@ export function RotatingText({
     return () => clearInterval(id);
   }, [items.length, interval]);
 
-  const word = (text: string, dir: "in" | "out" | "still", key: string) => (
-    <span key={key} className="roll-word absolute left-0 top-0 whitespace-nowrap" aria-hidden>
-      {[...text].map((ch, i) => (
-        <span key={i} className="roll-clip">
-          <span className={`roll-ch roll-${dir}`} style={{ "--i": i } as CSSProperties}>
-            {ch === " " ? " " : ch}
-          </span>
-        </span>
-      ))}
+  const phrase = (text: string, how: string, key: string) => (
+    <span key={key} className={`absolute left-0 top-0 whitespace-nowrap ${how}`} aria-hidden>
+      {text}
     </span>
   );
 
   return (
     <span className={`relative block ${className}`} aria-label={items.join(", ")}>
-      {prev !== null && word(items[prev], "out", `o${prev}-${index}`)}
-      {word(items[index], prev === null ? "still" : "in", `i${index}`)}
+      {prev !== null && phrase(items[prev], "unwritten", `o${prev}-${index}`)}
+      {phrase(items[index], prev === null ? "" : "written", `i${index}`)}
     </span>
   );
 }
