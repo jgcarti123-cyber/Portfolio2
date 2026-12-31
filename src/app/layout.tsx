@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Reenie_Beanie } from "next/font/google";
+import { preload } from "react-dom";
 import { ClickSound } from "@/components/ClickSound";
 import { Mascot } from "@/components/Mascot";
 import { OwnerHeartbeat } from "@/components/OwnerHeartbeat";
@@ -43,6 +44,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // The sand behind the largest words, so it is there as soon as they are.
+  for (const name of ["sand-l", "sand-end"]) preload(`/desert/${name}.webp`, { as: "image" });
   return (
     <html lang="en" className={`${hand.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-background text-foreground">

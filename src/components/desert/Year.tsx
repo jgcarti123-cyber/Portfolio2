@@ -44,14 +44,15 @@ export function Year({ weeks, total, since, months }: WeekYear) {
     <section className="year" aria-labelledby="year" data-part="GitHub">
       <div className="words">
         <h2 id="year">
-          {count}
+          <span className="swept">{total.toLocaleString("en-US")}</span> contributions
           <br />
           {since}
         </h2>
         <p>
           {week ? (
             <>
-              {weekText(week)}: <b>{week.count === 1 ? "1 contribution" : `${week.count} contributions`}</b>.
+              {weekText(week)}:{" "}
+              <b className="swept">{week.count === 1 ? "1 contribution" : `${week.count} contributions`}</b>.
             </>
           ) : (
             "Every week on GitHub is a dune, as tall as the work in it."

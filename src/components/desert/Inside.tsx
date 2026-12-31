@@ -8,6 +8,7 @@ import { type PageName, Tabs } from "./Tabs";
 import { SoundWord } from "./Top";
 import "@/app/desert.css";
 import "@/app/inside.css";
+import { EndsInSand } from "./Swept";
 
 /** Every page but the first: the slim bar of the home page, what the page is about, and the small print. */
 export function Inside({ at, className = "", children }: { at?: PageName; className?: string; children: ReactNode }) {
@@ -54,7 +55,7 @@ export function NamedPage({
       <main>
         <div className="title">
           <h1>
-            {name}
+            {name && <EndsInSand text={name} />}
             <Stop />
           </h1>
           <p>{about}</p>

@@ -206,6 +206,7 @@
     padding-top: 4px;
     animation: turn-up 0.45s var(--ease-out-soft);
     h3 {
+      color: inherit;
       overflow: hidden;
       padding-bottom: 3px;
       font-size: 41px;
@@ -246,7 +247,10 @@
       display: grid;
       grid-template-columns: var(--b) 1fr;
     }
-    /* All of it leads to the post. */
+    /* All of it leads to the post, the picture too. */
+    article > :first-child {
+      z-index: 1;
+    }
     h2 a::after {
       content: "";
       position: absolute;
@@ -563,7 +567,7 @@
           padding: 12px 0;
         }
         [aria-expanded="true"] {
-          color: var(--ember);
+          color: var(--clay);
         }
         .read {
           margin-left: auto;

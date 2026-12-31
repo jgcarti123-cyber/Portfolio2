@@ -450,7 +450,7 @@ export function Connect4() {
         <h2 id="play">
           Connect 4,
           <br />
-          in the sand
+          in the <span className="swept">sand</span>
         </h2>
         <p>
           {me.online && canChallenge

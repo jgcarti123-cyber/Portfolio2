@@ -10,11 +10,11 @@ function Name({ project: { title, role, year, link } }: { project: Project }) {
     <>
       <h3>
         {link ? (
-          <a href={link.href} target="_blank" rel="noreferrer">
+          <a className="swept" href={link.href} target="_blank" rel="noreferrer">
             <LeadsAway name={title} />
           </a>
         ) : (
-          title
+          <span className="swept">{title}</span>
         )}
       </h3>
       <p className="meta">
@@ -52,9 +52,9 @@ export function Work({ aiva, primPets, swiggy }: { aiva: Project; primPets: Proj
         <div>
           <p>Send a photo of dinner and the ingredients land in your cart. It never places the order itself.</p>
           <p>
-            Replies went from <b>129 seconds</b> to{" "}
+            Replies went from <b className="swept">129 seconds</b> to{" "}
             <span className="whitespace-nowrap">
-              about <b>2</b>.
+              about <b className="swept">2</b>.
             </span>
           </p>
         </div>

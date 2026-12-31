@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Inside } from "@/components/desert/Inside";
 import { PostChips, PostSidebar } from "@/components/PostSidebar";
 import { formatDate, getPost, getPosts } from "@/lib/blog";
+import { EndsInSand } from "@/components/desert/Swept";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -31,7 +32,9 @@ export default async function PostPage({ params }: Params) {
   return (
     <Inside at="Blog" className="post">
       <main>
-        <h1>{title}</h1>
+        <h1>
+          <EndsInSand text={title} />
+        </h1>
         <div className="told">
           <p className="meta">
             {post.draft && "Draft, "}

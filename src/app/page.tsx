@@ -55,9 +55,9 @@ export default async function Home() {
         <Hero>
           <section className="intro">
             <h1>
-              Agents with judgment.
+              Agents with <span className="swept">judgment</span>.
               <br />
-              Interfaces with taste
+              Interfaces with <span className="swept">taste</span>
               <Stop />
             </h1>
             <p>I build agents that hold up in production, and products people enjoy using.</p>
@@ -85,7 +85,9 @@ export default async function Home() {
 
           <section className="close" aria-labelledby="convene" data-part="Say hello">
             <div className="words">
-              <h2 id="convene">Let’s put our heads together.</h2>
+              <h2 id="convene">
+                Let’s put our heads <span className="swept">together</span>.
+              </h2>
               <p>
                 I’ve been an {job.title} at {job.subtitle} since {job.since}, with a{" "}
                 {degree.subtitle.replace(",", " in")} from {degree.title}.

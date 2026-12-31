@@ -12,7 +12,8 @@ const IDEAS: [name: string, line: ReactNode][] = [
   [
     "Custom agent harness",
     <>
-      Built from scratch: the tool loop, context budget, caching and guardrails. <b>47</b> tools, one agent.
+      Built from scratch: the tool loop, context budget, caching and guardrails. <b className="swept">47</b> tools, one
+      agent.
     </>,
   ],
   [
@@ -30,7 +31,8 @@ const IDEAS: [name: string, line: ReactNode][] = [
   [
     "Evals at every layer",
     <>
-      Signals, the harness, memory and whole conversations: <b>2,800+</b> tests, so it holds up in production.
+      Signals, the harness, memory and whole conversations: <b className="swept">2,800+</b> tests, so it holds up in
+      production.
     </>,
   ],
   [

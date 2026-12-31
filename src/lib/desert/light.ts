@@ -8,7 +8,7 @@ type Direction = [number, number, number];
 
 export const PAPER = "#ffffff";
 export const INK = "#101935";
-export const EMBER = "#ff5a3c";
+export const EMBER = "#ee4e27";
 
 const SAND = {
   hazeTop: "#dfe9ff",

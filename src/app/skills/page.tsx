@@ -17,7 +17,9 @@ const FOR_AGENTS: Skill = {
 function Group({ label, skills }: { label: string; skills: Skill[] }) {
   return (
     <section>
-      <h2>{label}</h2>
+      <h2>
+        <span className="swept">{label}</span>
+      </h2>
       <ul>
         {skills.map(({ name, description, href }) => (
           <li key={name}>

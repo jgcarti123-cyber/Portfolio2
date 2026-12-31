@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { NamedPage } from "@/components/desert/Inside";
 import { formatDate, getPosts } from "@/lib/blog";
+import { EndsInSand } from "@/components/desert/Swept";
 
 const about = "Things I’m building, breaking and learning, written down so I remember them.";
 
@@ -18,7 +19,9 @@ export default function BlogPage() {
           <article key={p.slug}>
             <div>
               <h2>
-                <Link href={`/blog/${p.slug}`}>{p.title}</Link>
+                <Link href={`/blog/${p.slug}`}>
+                  <EndsInSand text={p.title} />
+                </Link>
               </h2>
               <p className="meta">
                 {p.draft && "Draft, "}

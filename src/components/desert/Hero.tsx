@@ -22,11 +22,7 @@ export function Hero({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const told = !shown?.metres
-    ? shown?.calm
-      ? "Send the wind over these dunes"
-      : "The wind is moving these dunes"
-    : `The wind has moved these dunes ${shown.metres.toLocaleString("en-US")} m since you arrived`;
+  const far = shown?.metres?.toLocaleString("en-US");
 
   return (
     <>
@@ -36,8 +32,28 @@ export function Hero({ children }: { children: ReactNode }) {
       <div className="sheet">
         <Bar>
           {shown && shown.metres !== null && (
-            <button type="button" className="moved" title="Send the wind" onClick={() => show.current?.blow()}>
-              {told}
+            <button
+              type="button"
+              className="moved"
+              title="Send the wind"
+              aria-label={
+                shown.calm && !shown.metres ? undefined : `The wind has moved these dunes ${far} m since you arrived`
+              }
+              onClick={() => show.current?.blow()}
+            >
+              {shown.calm && !shown.metres ? (
+                "Send the wind over these dunes"
+              ) : (
+                <>
+                  The wind has moved these dunes{" "}
+                  <span className="metres">
+                    {[...far!].map((figure, i) => (
+                      <i key={i}>{figure}</i>
+                    ))}
+                  </span>{" "}
+                  m since you arrived
+                </>
+              )}
             </button>
           )}
         </Bar>

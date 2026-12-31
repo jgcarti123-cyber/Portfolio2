@@ -4,7 +4,11 @@
 .desert {
   --paper: #ffffff;
   --pencil: #101935;
-  --ember: #ff5a3c;
+  /* The two sides of a dune, darkened until they can be read: its shade for headings, and its light for full stops,
+     arrows and, darker again, for small words. */
+  --shade: #1b2f9e;
+  --ember: #ee4e27;
+  --clay: #cf3f16;
   /* For what matters less: the other pages, dates and small print. */
   --soft: #464c68;
   /* How hard the pen is pressed: the hand has one weight, so what it writes is outlined in its own colour.
@@ -57,6 +61,12 @@
   }
   h1,
   h2,
+  h3,
+  h4 {
+    color: var(--shade);
+  }
+  h1,
+  h2,
   h3 {
     line-height: 0.91;
   }
@@ -69,6 +79,47 @@
   h3 {
     --press: 0.016em;
     font-size: 54px;
+  }
+  /* Sand swept behind the words that matter, for whoever only reads those. Painted by scripts/sand.mjs, one stroke for
+     each size of letter: it runs from the first letter and breaks off with the last. */
+  .swept {
+    --sand: url("/desert/sand-m.webp");
+    --deep: 0.7em;
+    position: relative;
+    white-space: nowrap;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0.24em -0.2em auto -0.16em;
+      height: var(--deep);
+      background: var(--sand) 0 0 / auto 100% no-repeat;
+      mask:
+        url("/desert/sand-end.webp") 100% 0 / auto 100% no-repeat,
+        linear-gradient(#000 0 0) 0 0 / calc(100% - var(--deep) + 1px) 100% no-repeat;
+    }
+  }
+  /* The sand lies under every word around it, not only its own. */
+  :has(> .swept) {
+    isolation: isolate;
+  }
+  :is(h1, .aiva h3) .swept {
+    --sand: url("/desert/sand-l.webp");
+  }
+  b.swept {
+    --sand: url("/desert/sand-s.webp");
+    --deep: 0.62em;
+    &::before {
+      inset: auto -0.2em -0.12em -0.16em;
+    }
+  }
+  /* A name with an arrow, which stays off the sand. It may take two lines on a phone. */
+  a.swept {
+    display: inline-block;
+    white-space: normal;
+    &::before {
+      right: 0.52em;
+    }
   }
   /* Leads away to the thing itself. */
   .away {
@@ -243,7 +294,7 @@
         inset: -16px -12px;
       }
       &:is([aria-current], :hover) {
-        color: var(--pencil);
+        color: var(--shade);
       }
       &[aria-current] {
         --press: 0.034em;
@@ -279,7 +330,18 @@
     line-height: 1.02;
     text-align: right;
     text-wrap: balance;
-    font-variant-numeric: tabular-nums;
+    /* The hand has figures of every width, so each gets a place of its own, and there is room for three from the
+       start: while they count, the words stay where they are. */
+    .metres {
+      display: inline-flex;
+      justify-content: center;
+      min-width: 1.32em;
+      i {
+        width: 0.44em;
+        font-style: normal;
+        text-align: center;
+      }
+    }
     &::after {
       content: "";
       position: absolute;
@@ -316,6 +378,7 @@
       min-width: 0;
       font-size: inherit;
       line-height: inherit;
+      color: var(--clay);
     }
   }
 
@@ -610,7 +673,7 @@
     }
   }
   .problem {
-    color: var(--ember);
+    color: var(--clay);
     a {
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -683,6 +746,7 @@
         position: absolute;
         right: var(--m);
         bottom: 54px;
+        color: var(--shade);
         --press: 0.01em;
         font:
           400 114px/0.76 var(--font-hand),
@@ -748,7 +812,8 @@
     }
     h2,
     h3 {
-      font-size: 49px;
+      /* The longest name keeps its one line on the narrowest phones too. */
+      font-size: min(49px, (100vw - 2 * var(--m)) / 6.5);
     }
     .top {
       padding-top: 18px;
@@ -773,6 +838,8 @@
       right: 0;
       bottom: calc(100% + 3px);
       padding: 0;
+      /* On one line, but on the very narrowest phones. */
+      font-size: clamp(16.2px, (100vw - 2 * var(--m)) / 19.8, 18.5px);
     }
 
     .intro,
