@@ -222,6 +222,11 @@ export const shelf: ShelfList[] = [
       { name: "Designeer Finds", href: "https://designeer.xyz/finds", description: "Design finds worth saving" },
       { name: "Swipe", href: "https://swipe.hex.inc/", description: "Design ideas to swipe through" },
       { name: "Inspora", href: "https://www.inspora.design/", description: "Design ideas and inspiration" },
+      {
+        name: "Gradient Archive",
+        href: "https://gradientarchive.com/",
+        description: "Animated gradients to copy or save",
+      },
     ],
   },
   {
